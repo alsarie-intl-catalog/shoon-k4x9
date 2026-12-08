@@ -556,7 +556,7 @@ function vEdit(id){
   '<div id="tPrev" style="display:none"><div class="card"><div class="note" id="prevInfo" style="margin:0 0 6px"></div><div id="prevWrap"><div id="prevScaler"></div></div></div></div></div>';
   view.innerHTML=h;
   var meta=[];if(S.createdAt)meta.push("أُنشئ: "+dmy(S.createdAt.slice(0,10)));if(S.updatedAt)meta.push("آخر تعديل: "+dmy(S.updatedAt.slice(0,10))+" "+new Date(S.updatedAt).toTimeString().slice(0,5));
-  $("meta").textContent=(meta.join(" · "))+(meta.length?" · ":"")+"بواسطة: هذا الجهاز (تسجيل المستخدمين يُفعَّل مع قاعدة البيانات المركزية)";
+  $("meta").textContent=(meta.join(" · "))+(meta.length?" · ":"")+"محفوظ على هذا الجهاز";
   var map={fDate:"date",fClient:"client",fReqNo:"reqNo",fReqName:"reqName",fPay:"pay",fTo:"to",fIntro:"intro"};
   Object.keys(map).forEach(function(k){$(k).oninput=function(){S[map[k]]=this.value;if(k==="fTo"||k==="fClient")S.clientId=S.clientId;sync();if(k==="fDate"){}}});
   $("fDate").onchange=function(){S.date=this.value||S.date;S.valid=addDays(S.date,+$("fDays").value||30);$("fValid").value=S.valid;sync()};
@@ -737,7 +737,7 @@ function vSettings(){
   '<div class="card"><h3>النسخ الاحتياطي والاسترجاع</h3><div class="row"><button class="btn ghost" id="bBk">تنزيل نسخة احتياطية كاملة</button><button class="btn ghost" id="bRs">استرجاع من ملف</button><input type="file" id="fRs" accept=".json,application/json" style="display:none"></div>'+
   '<div class="note">النسخة تشمل العروض والحالات والعملاء والأصناف والإعدادات. ملفات النسخ القديمة (عروض فقط) تُقبل أيضًا.</div>'+
   '<div class="tlh">نسخ تلقائية على هذا الجهاز (آخر 5 أيام)</div>'+(snaps.length?snaps.slice().reverse().map(function(s,i){return '<div class="kv"><span>'+dmy(s.day)+' · '+s.n+' عرض</span><button class="btn ghost xs" data-s="'+(snaps.length-1-i)+'">استرجاع</button></div>'}).join(""):'<div class="note">تُحفظ نسخة تلقائية مرة كل يوم عند فتح التطبيق.</div>')+'</div>'+
-  '<div class="card"><h3>الحفظ والمزامنة</h3><div class="kv"><span>مكان الحفظ الحالي</span><b>هذا الجهاز (هذا المتصفح)</b></div><div class="kv"><span>المزامنة بين الأجهزة</span><b style="color:var(--gold)">غير مفعّلة بعد</b></div><div class="note">قاعدة البيانات المركزية وتسجيل الدخول والصلاحيات في المرحلة التالية، وتحتاج حساب خدمة سحابية. إلى حينها استخدم النسخ الاحتياطي لنقل البيانات.</div></div>'+
+  '<div class="card"><h3>الحفظ والمزامنة</h3><div class="kv"><span>مكان الحفظ الحالي</span><b>هذا الجهاز (هذا المتصفح)</b></div><div class="kv"><span>النقل بين الأجهزة</span><b style="color:var(--green)">بالنسخة الاحتياطية</b></div><div class="note">كل جهاز يحفظ بياناته بنفسه. لنقل العروض من جهاز إلى آخر: نزّل نسخة احتياطية من الجهاز الأول، ثم افتح الإعدادات في الجهاز الثاني واضغط «استرجاع من ملف».</div></div>'+
   '<div class="card"><h3>التطبيق</h3><div class="row"><button class="btn" id="bInst">تثبيت التطبيق</button><button class="btn ghost" id="bDiag">تشخيص التثبيت</button><button class="btn green" id="bOld">جلب العروض من الصفحة القديمة</button></div><div class="note">الجلب يفتح الصفحة القديمة ثم يعود هنا تلقائيًا بكل العروض، ولا يحذف شيئًا منها.</div></div></div>';
   function num(id){return $(id)}
   $("sVat").onchange=function(){var v=+this.value;if(!(v>=0&&v<=100)){this.value=settings.vatPct;return}settings.vatPct=v;touch();toast("تم الحفظ")};
