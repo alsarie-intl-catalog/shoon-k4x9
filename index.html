@@ -473,6 +473,7 @@ css.textContent=".stb{display:inline-block;font-size:11px;font-weight:700;border
 ".stbtns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}"+
 ".stbtn{border:1.5px solid;border-radius:10px;padding:7px 12px;font-size:13px;background:#fff;font-weight:700}"+
 ".sthist{font-size:12px;color:#555;line-height:1.9;margin-top:6px}"+
+".tlh{font-weight:800;color:#1F3B63;font-size:15px;margin:10px 0 8px}.tlr{display:flex;gap:10px;position:relative;padding-bottom:14px}.tlr:before{content:'';position:absolute;right:6px;top:16px;bottom:0;width:2px;background:#d9d6cf}.tlr:last-child:before{display:none}.tld{width:14px;height:14px;border-radius:50%;flex:none;margin-top:5px}.tlt{font-size:15px;font-weight:700;color:#222}.tls{font-size:12px;color:#666}.tlc{font-size:11px;border-radius:8px;padding:1px 7px;font-weight:600}"+
 ".stsum{font-size:12px;color:#444;margin-top:8px;background:#F6F6F6;border-radius:8px;padding:6px 10px}";
 document.head.appendChild(css);
 /* panel */
@@ -504,7 +505,10 @@ function panel(){
   var aw=document.getElementById("stAwW");aw.style.display=(S.st==="awd"||S.st==="del"||S.award)?"":"none";
   document.getElementById("stAw").value=S.award||"";
   document.getElementById("stNote").value=S.stNote||"";
-  document.getElementById("stHist").innerHTML=S.hist.length?S.hist.map(function(h){return stDef(h.st).l+" : "+fmtD(h.at)+(h.lbl?" (تصنيف أولي بتاريخ النشر)":"")}).join("<br>"):"لا توجد تغييرات حالة مسجلة بعد.";
+  (function(){var WD=["الأحد","الإثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+    var h=S.hist.slice().reverse();
+    document.getElementById("stHist").innerHTML=h.length?'<div class="tlh">سجل الحالة</div>'+h.map(function(x,n){var d=stDef(x.st),wd="";try{var dt=new Date(x.at+"T12:00:00");if(!isNaN(dt))wd=WD[dt.getDay()]+" "}catch(e){}
+      return '<div class="tlr"><span class="tld" style="background:'+d.c+'"></span><div><div class="tlt">'+d.l+(n===0?' <span class="tlc" style="color:'+d.c+';background:'+d.bg+'">الحالية</span>':'')+'</div><div class="tls">'+wd+fmtD(x.at)+(x.lbl?' · تصنيف أولي':'')+'</div></div></div>'}).join(""):"لا توجد تغييرات حالة مسجلة بعد.";})();
 }
 document.getElementById("stAw").oninput=function(){S.award=this.value.replace(/[^\d.]/g,"");sync();sumUpd()};
 document.getElementById("stNote").oninput=function(){S.stNote=this.value;sync()};
