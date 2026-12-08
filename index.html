@@ -7,6 +7,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1F3B63">
 <link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <title>عروض الشؤون</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -581,6 +583,30 @@ window.addEventListener("appinstalled",function(){document.getElementById("bInst
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
 })();
 setTimeout(function(){if(window.__imported>0)alert("تم نقل "+window.__imported+" عروض من الرابط القديم");else if(window.__imported===-1)alert("تعذر نقل العروض");},700);
+</script>
+<script>
+(function(){
+window.__bip=false;window.addEventListener("beforeinstallprompt",function(){window.__bip=true});
+var a=document.createElement("button");a.type="button";a.textContent="تشخيص التثبيت";
+a.style.cssText="position:fixed;bottom:8px;left:8px;z-index:9000;font-size:12px;padding:6px 10px;border-radius:14px;border:1px solid #999;background:#fff;color:#333;opacity:.85";
+a.onclick=function(){
+  var ua=navigator.userAgent,br=(navigator.userAgentData&&navigator.userAgentData.brands||[]).map(function(x){return x.brand+" "+x.version}).join(", ");
+  var kind=/; wv\)|WhatsApp|FBAN|FBAV|Instagram/i.test(ua)?"متصفح داخل تطبيق (غير Chrome)":/HonorBrowser|HiBrowser|HuaweiBrowser|HBPC|MiuiBrowser|SamsungBrowser|UCBrowser|OPR\/|EdgA|Firefox/i.test(ua)?"متصفح آخر غير Chrome":/Chrome\//.test(ua)?"Chrome":"غير معروف";
+  var rows=[["المتصفح",kind],["Brands",br||"-"],["beforeinstallprompt وصل",window.__bip?"نعم":"لا"],["display-mode standalone",(matchMedia("(display-mode: standalone)").matches||navigator.standalone)?"نعم":"لا"],["اتصال آمن (https)",window.isSecureContext?"نعم":"لا"],["Service Worker",("serviceWorker" in navigator)?"مدعوم":"غير مدعوم"],["الرابط",location.origin+location.pathname]];
+  function show(sw){
+    rows.push(["SW نشط",sw]);
+    var t=rows.map(function(r){return r[0]+": "+r[1]}).join("\n")+"\nUA: "+ua;
+    var o=document.createElement("div");o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:10000;display:flex;align-items:center;justify-content:center;padding:14px";
+    var c=document.createElement("div");c.style.cssText="background:#fff;border-radius:14px;padding:14px;max-width:420px;width:100%;direction:rtl;font-size:13px;line-height:1.7;color:#222;max-height:85vh;overflow:auto";
+    var p=document.createElement("pre");p.style.cssText="white-space:pre-wrap;word-break:break-all;font-family:inherit;margin:0 0 8px";p.textContent=t;
+    var n=document.createElement("div");n.style.cssText="margin-bottom:8px;color:#1F3B63;font-weight:700";n.textContent="صوّر هذه الشاشة وأرسلها.";
+    var b=document.createElement("button");b.type="button";b.className="btn";b.style.cssText="width:100%";b.textContent="إغلاق";b.onclick=function(){o.remove()};
+    c.appendChild(n);c.appendChild(p);c.appendChild(b);o.appendChild(c);document.body.appendChild(o);
+  }
+  if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(function(r){show(r&&r.active?"نعم":"لا")},function(){show("خطأ")});else show("-");
+};
+document.body.appendChild(a);
+})();
 </script>
 </body>
 </html>
