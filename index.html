@@ -12,9 +12,7 @@
 <title>عروض الشؤون</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{--navy:#1F3B63;--blue:#1A75BC;--shade:#EEF2FB;--vbg:#F6F6F6;--bord:#C1C8CE;--red:#B2214A;--green:#1E7B46;--gold:#B7791F;--bg:#EEF0F4;--card:#fff;--line:#E1E5EB;--mut:#667085}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -165,6 +163,35 @@ h2.pt{font-size:19px;color:var(--navy);margin:2px 0 12px}
 </style>
 </head>
 <body>
+<div id="bootfail" style="display:none;position:fixed;inset:0;z-index:99999;background:#F6F8FB;padding:24px;direction:rtl;font-family:system-ui,sans-serif;overflow:auto">
+<div style="max-width:460px;margin:30px auto;background:#fff;border-radius:14px;padding:20px;box-shadow:0 2px 12px #0002">
+<h2 style="margin:0 0 8px;color:#1F3B63">التطبيق تأخر في الفتح</h2>
+<p style="line-height:1.8;margin:0 0 12px">بياناتك محفوظة على هذا الجهاز ولم تُحذف. جرّب الخيارات بالترتيب:</p>
+<button id="bfR" style="display:block;width:100%;padding:12px;margin:8px 0;border:0;border-radius:10px;background:#1F3B63;color:#fff;font-size:16px;font-weight:700">1) إعادة المحاولة (تحديث ملفات التطبيق فقط)</button>
+<button id="bfS" style="display:block;width:100%;padding:12px;margin:8px 0;border:0;border-radius:10px;background:#1E7B46;color:#fff;font-size:16px;font-weight:700">2) استرجاع آخر نسخة (يضيف العروض المفقودة فقط)</button>
+<div id="bfM" style="margin-top:8px;color:#1E7B46;line-height:1.7"></div>
+<div id="bfE" style="margin-top:8px;color:#888;font-size:12px;direction:ltr;text-align:left;word-break:break-all"></div>
+</div></div>
+<script>
+(function(){
+var shown=false;
+function show(msg){if(window.__ready||shown)return;shown=true;var b=document.getElementById("bootfail");if(b)b.style.display="block";var e=document.getElementById("bfE");if(e&&msg)e.textContent=String(msg).slice(0,300)}
+window.__bootShow=show;
+window.addEventListener("error",function(e){if(!window.__ready)show(e&&e.message)});
+window.addEventListener("unhandledrejection",function(e){if(!window.__ready)show(e&&e.reason&&e.reason.message)});
+setTimeout(function(){if(!window.__ready)show("timeout")},7000);
+document.getElementById("bfR").onclick=async function(){try{var r=await navigator.serviceWorker.getRegistrations();for(var i=0;i<r.length;i++)await r[i].unregister();var k=await caches.keys();for(var j=0;j<k.length;j++)await caches.delete(k[j])}catch(x){}location.reload()};
+document.getElementById("bfS").onclick=function(){
+  var M=document.getElementById("bfM");
+  try{var cur={};try{cur=JSON.parse(localStorage.getItem("shoonQuotesV1")||"{}")||{}}catch(x){cur={}}
+    var srcs=[];try{var sn=JSON.parse(localStorage.getItem("shoonSnapsV1")||"[]");sn.slice().reverse().forEach(function(s){if(s&&s.pack&&s.pack.quotes)srcs.push(s.pack.quotes)})}catch(x){}
+    ["shoonRawBak","shoonCorruptBak"].forEach(function(k){try{var o=JSON.parse(localStorage.getItem(k)||"null");if(o&&typeof o==="object")srcs.push(o)}catch(x){}});
+    var add=0;srcs.forEach(function(q){Object.keys(q).forEach(function(id){if(!cur[id]&&q[id]&&q[id].data){cur[id]=q[id];add++}})});
+    if(add)localStorage.setItem("shoonQuotesV1",JSON.stringify(cur));
+    M.textContent=add?("تمت إضافة "+add+" عرض مفقود. جاري إعادة الفتح…"):"لا توجد عروض مفقودة، كل عروضك موجودة. جاري إعادة الفتح…";
+    setTimeout(function(){location.reload()},1200)}catch(x){M.textContent="تعذر الاسترجاع: "+x.message}}
+})();
+</script>
 <div id="top"><div class="ttl"><b>عروض الشؤون</b><span>شركة السريع الدولية المحدودة</span></div><span class="sv" id="svind">محفوظ على هذا الجهاز</span></div>
 <div id="view"></div>
 <div id="printRoot"></div>
@@ -219,6 +246,10 @@ function lsGet(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){saveState.ok=false;saveState.err="تعذر الحفظ: مساحة التخزين ممتلئة";updSave();return false}}
 var settings=lsGet(K.SET,{});
 (function(){var d={vatPct:15,defTerms:DEF_TERMS.slice(),defIntro:DEF_INTRO,defPay:"تعميد حكومي",prefix:"",validDays:30};for(var k in d)if(settings[k]==null)settings[k]=d[k]})();
+/* safety copy of the raw stored data before any migration (never deletes the original) */
+try{var RAW=localStorage.getItem(K.LIST),RV="v9";
+  if(RAW&&localStorage.getItem("shoonRawV")!==RV){localStorage.setItem("shoonRawBak",RAW);localStorage.setItem("shoonRawV",RV)}
+  else if(RAW){try{JSON.parse(RAW)}catch(pe){localStorage.setItem("shoonCorruptBak",RAW)}}}catch(e){}
 var quotes=lsGet(K.LIST,{});
 var clients=lsGet(K.CLI,[]);
 var cat=lsGet(K.CAT,[]);cat.forEach(function(c){if(c&&c.d)c.d=fixGlue(c.d)});
@@ -378,7 +409,13 @@ function fitPrev(){
   s.style.transform=k<1?"scale("+k+")":"";
   s.style.height=(s.scrollHeight*k)+"px";}
 window.addEventListener("resize",fitPrev);
+var libP=null;
+function loadScript(u){return new Promise(function(res,rej){var t=document.createElement("script");t.src=u;t.onload=res;t.onerror=function(){rej(new Error("تعذر تحميل مكتبة PDF، تأكد من الاتصال"))};document.head.appendChild(t)})}
+function loadLibs(){if(window.html2canvas&&window.jspdf)return Promise.resolve();
+  if(!libP)libP=Promise.all([loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"),loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js")]).catch(function(e){libP=null;throw e});
+  return libP}
 async function pdfBlob(d){
+  await loadLibs();
   var root=$("printRoot");root.innerHTML=buildPages(d).join("");
   await document.fonts.ready;
   await Promise.all([].map.call(root.querySelectorAll("img"),function(im){return im.complete?1:new Promise(function(r){im.onload=im.onerror=r})}));
@@ -812,8 +849,10 @@ window.addEventListener("hashchange",route);
 window.__app={route:route,quotes:function(){return quotes},calc:calc,buildPages:buildPages,pdfBlob:pdfBlob,settings:function(){return settings},createQuote:createQuote};
 
 /* ---------- boot ---------- */
-snapshot(false);
-if(!window.__bootDone){window.__bootDone=1;route()}
+try{snapshot(false)}catch(e){}
+if(!window.__bootDone){window.__bootDone=1;try{route()}catch(e){var v=document.getElementById("view");if(v)v.innerHTML='<div class="wrap"><div class="card"><h3>تعذر فتح الشاشة</h3><div class="note">بياناتك محفوظة ولم تتغير. اضغط للعودة للرئيسية.</div><a class="btn" href="#/quotes">فتح قائمة العروض</a><div class="note" style="direction:ltr;text-align:left">'+String(e&&e.message||e).replace(/</g,"&lt;")+'</div></div></div>'}}
+window.__ready=true;var bf=document.getElementById("bootfail");if(bf)bf.style.display="none";
+setTimeout(function(){loadLibs().catch(function(){})},4000);
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
 })();
 
