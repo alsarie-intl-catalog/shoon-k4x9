@@ -120,6 +120,7 @@ h2.pt{font-size:19px;color:var(--navy);margin:2px 0 12px}
 .pg table{border-collapse:collapse}
 .tInfo{font-size:11.5px}
 .tInfo td{border:1px solid var(--bord);padding:0 6px;height:20px;box-sizing:border-box;white-space:nowrap;overflow:hidden}
+.tInfo.t8 td{height:18px}
 .tInfo td.lb{background:var(--shade);text-align:right;width:165px;font-weight:500}
 .tInfo td.vl{background:var(--vbg);text-align:center;width:176px}
 .tInfo td.red{color:var(--red);font-weight:700}
@@ -289,7 +290,9 @@ function snapshot(force){
 /* ---------- official sheet: multi-page builder ---------- */
 var LOGO="data:image/png;base64,"+ASSETS.logo;
 function daysOf(d){return Math.max(0,diffDays(d.date,d.valid))||30}
-function termText(t,d){return String(t).replace(/\{days\}/g,daysOf(d)).replace(/\{pay\}/g,d.pay||"")}
+function dlvTxt(n){n=+n;return n+(n===1?" يوم":(n>=3&&n<=10?" أيام":" يومًا"))}
+function termText(t,d){t=String(t);if(+d.dlv>0&&/^يتم التوريد والتركيب خلال \{days\}/.test(t))t=t.replace("{days}","{dlv}");
+  return t.replace(/\{dlv\}/g,+d.dlv||"").replace(/\{days\}/g,daysOf(d)).replace(/\{pay\}/g,d.pay||"")}
 function infoRows(d){
   return "<tr><td class='lb'>التاريخ</td><td class='vl ltr'>"+dmy(d.date)+"</td></tr>"+
   "<tr><td class='lb'>رقم العرض</td><td class='vl ltr'>"+esc(d.no)+"</td></tr>"+
@@ -297,7 +300,8 @@ function infoRows(d){
   "<tr><td class='lb'>رقم الطلب</td><td class='vl ltr'>"+esc(d.reqNo)+"</td></tr>"+
   "<tr><td class='lb'>اسم الطلب</td><td class='vl'>"+esc(d.reqName)+"</td></tr>"+
   "<tr><td class='lb'>طريقة الدفع</td><td class='vl'>"+esc(d.pay)+"</td></tr>"+
-  "<tr><td class='lb'>العرض ساري حتى</td><td class='vl red ltr'>"+dmy(d.valid)+"</td></tr>"}
+  "<tr><td class='lb'>العرض ساري حتى</td><td class='vl red ltr'>"+dmy(d.valid)+"</td></tr>"+
+  (+d.dlv>0?"<tr><td class='lb'>مدة التوريد والتركيب</td><td class='vl'>"+dlvTxt(d.dlv)+"</td></tr>":"")}
 function colgroup(){return "<colgroup><col style='width:34px'><col style='width:222px'><col style='width:53px'><col style='width:64px'><col style='width:76px'><col style='width:88px'><col style='width:76px'><col style='width:100px'></colgroup>"}
 function thead(vp){return "<thead><tr><th>م</th><th>البيان</th><th>الوحدة</th><th>الكمية</th><th>سعر الوحدة<br>(ر.س)</th><th>الإجمالي قبل الضريبة<br>(ر.س)</th><th>ضريبة القيمة<br>المضافة "+vp+"%</th><th>الإجمالي شامل الضريبة<br>(ر.س)</th></tr></thead>"}
 function rowHtml(it,i,ln,first){
@@ -319,7 +323,7 @@ function topFull(d){
   return "<img class='abs' style='left:57px;top:116px;width:211px;height:60px' alt='' src='"+LOGO+"'>"+
   "<div class='abs' style='right:43px;top:99px;text-align:right;line-height:1.15'><div style='font-size:21px;font-weight:700;color:var(--navy)'>شركة السريع الدولية المحدودة</div><div style='font-size:11px;margin-top:7px'>جدة – الخمرة</div><div style='font-size:11px;margin-top:6px'>هاتف: <span class='ltr'>0504504517</span> &nbsp;|&nbsp; فاكس: <span class='ltr'>012-2575022</span></div><div dir='ltr' style='font-size:11px;margin-top:6px;text-align:right'>www.alsourayi-intl.com &nbsp;|&nbsp; hsayed@alsourayi-intl.com</div></div>"+
   "<div class='abs' style='left:43px;top:205px;width:707px;height:39px;background:var(--navy)'></div><div class='abs' style='left:281px;top:210px;width:231px;height:29px;background:#fff;border-radius:5px;color:var(--navy);font-size:23px;font-weight:800;line-height:29px;text-align:center'>عرض سعر</div>"+
-  "<table class='tInfo abs' style='left:41px;top:251px;width:341px'><tbody>"+infoRows(d)+"</tbody></table>"+
+  "<table class='tInfo abs"+(+d.dlv>0?" t8":"")+"' style='left:41px;top:251px;width:341px'><tbody>"+infoRows(d)+"</tbody></table>"+
   "<div class='intro abs' style='left:411px;top:251px;width:342px;height:142px;display:flex;flex-direction:column;justify-content:center'><div class='to'>السادة / "+esc(d.to)+"</div><div class='hon'>المحترمين</div><div class='sal'>تحية طيبة وبعد،</div>"+
   String(d.intro||"").split(/\n+/).filter(Boolean).map(function(p){return "<div class='body'>"+esc(p)+"</div>"}).join("")+"</div>"}
 function topCont(d){
@@ -542,7 +546,8 @@ function vEdit(id){
   '<div class="fld"><label>اسم الطلب / المشروع</label><input class="ac" id="fReqName" value="'+esc(S.reqName)+'"></div>'+
   '<div class="fld"><label>طريقة الدفع</label><input class="ac" id="fPay" value="'+esc(S.pay)+'"></div>'+
   '<div class="fld"><label>مدة الصلاحية (أيام)</label><input id="fDays" type="number" min="1" inputmode="numeric" value="'+daysOf(S)+'"></div>'+
-  '<div class="fld"><label>العرض ساري حتى</label><input type="date" id="fValid" value="'+S.valid+'"></div></div>'+
+  '<div class="fld"><label>العرض ساري حتى</label><input type="date" id="fValid" value="'+S.valid+'"></div>'+
+  '<div class="fld" style="grid-column:1/-1;background:#F1F7F3;border:1px solid #BFD8C8;border-radius:10px;padding:8px 10px"><label style="color:#205442;font-weight:700">مدة التوريد والتركيب (تختلف عن صلاحية العرض)</label><div class="row" style="gap:8px"><select id="fDl" style="flex:1"></select><input id="fDlc" type="number" min="1" inputmode="numeric" placeholder="عدد الأيام" style="flex:1;display:none"></div><div class="note" style="margin:4px 0 0">تظهر في بيانات العرض في الـPDF، وتحل محل المدة في شرط التوريد.</div></div></div>'+
   '<div class="fld" style="margin-top:10px"><label>العميل المحفوظ</label><select id="fCli">'+cl+'</select></div>'+
   '<div class="fld" style="margin-top:10px"><label>الجهة (تظهر بعد: السادة /)</label><input id="fTo" value="'+esc(S.to)+'"></div>'+
   '<div class="row" style="margin-top:6px"><button class="btn ghost xs" id="bSaveCli">حفظ هذه الجهة في العملاء</button></div></div>'+
@@ -562,6 +567,12 @@ function vEdit(id){
   Object.keys(map).forEach(function(k){$(k).oninput=function(){S[map[k]]=this.value;if(k==="fTo"||k==="fClient")S.clientId=S.clientId;sync();if(k==="fDate"){}}});
   $("fDate").onchange=function(){S.date=this.value||S.date;S.valid=addDays(S.date,+$("fDays").value||30);$("fValid").value=S.valid;sync()};
   $("fValid").onchange=function(){S.valid=this.value||S.valid;$("fDays").value=daysOf(S);sync()};
+  (function(){var L=[15,30,45,60,90],sel=$("fDl"),ci=$("fDlc");
+    sel.innerHTML='<option value="">— غير محدد —</option>'+L.map(function(n){return '<option value="'+n+'">'+n+' يوم</option>'}).join("")+'<option value="c">مدة أخرى…</option>';
+    function show(){var v=+S.dlv||0;if(!v){sel.value="";ci.style.display="none"}else if(L.indexOf(v)>=0){sel.value=String(v);ci.style.display="none"}else{sel.value="c";ci.style.display="";ci.value=v}}
+    show();
+    sel.onchange=function(){if(this.value==="c"){ci.style.display="";ci.focus();return}S.dlv=this.value?+this.value:"";ci.style.display="none";sync()};
+    ci.oninput=function(){var n=Math.floor(+this.value);S.dlv=n>0?n:"";sync()}})();
   $("fDays").oninput=function(){var n=+this.value;if(n>0){S.valid=addDays(S.date,n);$("fValid").value=S.valid;sync()}};
   $("fNo").oninput=function(){var bad=dupNo(this.value,curId);$("wNo").classList.toggle("bad",bad);if(bad){this.dataset.bad="1";$("wNo").querySelector("label").textContent="رقم العرض (مكرر!)";return}
     this.dataset.bad="";$("wNo").querySelector("label").textContent="رقم العرض";S.no=this.value;$("hNo").textContent=S.no;sync()};
