@@ -223,7 +223,12 @@ if(!Object.keys(quotes).length){
     var p=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,"+").replace(/_/g,"/")))));
     if(!p||p.app!=="shoon"||!p.quotes)throw 0;
     Object.keys(quotes).forEach(function(k){var d=quotes[k].data||{};if(!d.reqNo&&!d.st&&!(d.hist&&d.hist.length)&&Object.keys(quotes).length===1)delete quotes[k]});
-    var add=0;Object.keys(p.quotes).forEach(function(id){if(!quotes[id]){quotes[id]=p.quotes[id];add++}});
+    var add=0,skip=0;Object.keys(p.quotes).forEach(function(id){if(quotes[id])return;var inc=p.quotes[id],nn=(inc.data||{}).no;var same=Object.keys(quotes).filter(function(k){return k!==id&&(quotes[k].data||{}).no===nn});
+      if(same.length){var lq=quotes[same[0]],ld=lq.data||{},idd=inc.data||{};function sc(d){return (d.items||[]).filter(function(i){return i&&i.p}).length*10+((d.hist||[]).length)+(d.reqNo?1:0)}
+        if(sc(ld)>=sc(idd)){skip++;return}
+        if((ld.hist||[]).length>(idd.hist||[]).length){idd.hist=ld.hist;if(ld.st)idd.st=ld.st}
+        delete quotes[same[0]]}
+      quotes[id]=inc;add++});
     var n=+p.nokey||0;if(n>+(localStorage.getItem(NOKEY)||0))localStorage.setItem(NOKEY,String(n));
     var ids=Object.keys(quotes);if(!quotes[curId]&&ids.length){curId=ids[0];localStorage.setItem(CUR,curId)}
     saveQuotes();window.__imported=add;
@@ -606,6 +611,14 @@ a.onclick=function(){
   if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(function(r){show(r&&r.active?"نعم":"لا")},function(){show("خطأ")});else show("-");
 };
 document.body.appendChild(a);
+})();
+</script>
+<script>
+(function(){
+var bar=document.querySelector("#saved div[style*='flex-wrap']");if(!bar)return;
+var b=document.createElement("button");b.type="button";b.className="btn small";b.textContent="جلب العروض من الصفحة القديمة";b.style.background="#1E7B46";
+b.onclick=function(){if(confirm("سيتم فتح الصفحة القديمة ثم العودة هنا تلقائيًا بكل العروض. متابعة؟"))location.href="https://alsourayi.github.io/photos/shoon-k4x9/#export"};
+bar.appendChild(b);
 })();
 </script>
 </body>
