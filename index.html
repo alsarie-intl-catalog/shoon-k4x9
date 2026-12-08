@@ -219,7 +219,7 @@ var settings=lsGet(K.SET,{});
 (function(){var d={vatPct:15,defTerms:DEF_TERMS.slice(),defIntro:DEF_INTRO,defPay:"تعميد حكومي",prefix:"",validDays:30};for(var k in d)if(settings[k]==null)settings[k]=d[k]})();
 var quotes=lsGet(K.LIST,{});
 var clients=lsGet(K.CLI,[]);
-var cat=lsGet(K.CAT,[]);
+var cat=lsGet(K.CAT,[]);cat.forEach(function(c){if(c&&c.d)c.d=fixGlue(c.d)});
 var dirty=false,saveT=null;
 function updSave(){var e=$("svind");if(!e)return;
   if(!saveState.ok){e.className="sv err";e.textContent=saveState.err;return}
@@ -232,9 +232,10 @@ window.addEventListener("pagehide",function(){if(dirty)flush()});
 document.addEventListener("visibilitychange",function(){if(document.hidden&&dirty)flush()});
 
 /* ---------- data helpers ---------- */
+function fixGlue(s){return String(s==null?"":s).replace(/(تأهيل وتجهيز|توريد وتركيب)(?=[\u0621-\u064A])(?!ات|ه\b)/g,"$1 ")}
 function normQ(d){
   if(!d.items)d.items=[];
-  d.items.forEach(function(it){if(it.q==null)it.q=0;if(it.p==null)it.p=0;if(it.u==null)it.u="م²";if(it.d==null)it.d=""});
+  d.items.forEach(function(it){if(it.d)it.d=fixGlue(it.d);if(it.q==null)it.q=0;if(it.p==null)it.p=0;if(it.u==null)it.u="م²";if(it.d==null)it.d=""});
   if(d.discType==null){d.discType="amt";d.discVal=+d.disc||0}
   if(!d.terms)d.terms=settings.defTerms.slice();
   if(!d.hist)d.hist=[];
@@ -818,6 +819,7 @@ function fixText(s){
   out=out.replace(/([،؛؟])(?=[^\s\d])/g,"$1 ");
   out=out.replace(/[ \t]{2,}/g," ").replace(/^[ \t]+|[ \t]+$/gm,"");
   out=out.replace(/\S+/g,fixWord);
+  out=out.replace(/(تأهيل وتجهيز|توريد وتركيب)(?=[\u0621-\u064A])(?!ات|ه\b)/g,"$1 ");
   return out;
 }
 function count(a,b){var x=a.split(/\s+/),y=b.split(/\s+/),n=0,l=Math.max(x.length,y.length);for(var i=0;i<l;i++)if(x[i]!==y[i])n++;return n||1}
