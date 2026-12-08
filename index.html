@@ -236,6 +236,7 @@ document.addEventListener("visibilitychange",function(){if(document.hidden&&dirt
 function fixGlue(s){return String(s==null?"":s).replace(/(تأهيل وتجهيز|توريد وتركيب)(?=[\u0621-\u064A])(?!ات|ه\b)/g,"$1 ")}
 function normQ(d){
   if(!d.items)d.items=[];
+  if(d.dlv===undefined||d.dlv===null||d.dlv==="")d.dlv=60;
   d.items.forEach(function(it){if(it.d)it.d=fixGlue(it.d);if(it.q==null)it.q=0;if(it.p==null)it.p=0;if(it.u==null)it.u="م²";if(it.d==null)it.d=""});
   if(d.discType==null){d.discType="amt";d.discVal=+d.disc||0}
   if(!d.terms)d.terms=settings.defTerms.slice();
@@ -261,7 +262,7 @@ function dupNo(no,selfId){no=String(no||"").trim();if(!no)return false;
   return Object.keys(quotes).some(function(id){return id!==selfId&&String((quotes[id].data||{}).no||"").trim()===no})}
 function newQuoteData(){
   var t=today(),n=nextNo();
-  var d={date:t,no:(settings.prefix||"")+n,client:"",clientId:"",reqNo:"",reqName:"",pay:settings.defPay,valid:addDays(t,+settings.validDays||30),to:"",
+  var d={date:t,no:(settings.prefix||"")+n,dlv:60,client:"",clientId:"",reqNo:"",reqName:"",pay:settings.defPay,valid:addDays(t,+settings.validDays||30),to:"",
     intro:settings.defIntro,items:[{d:"",u:"م²",q:0,p:0}],discType:"amt",discVal:0,disc:0,terms:settings.defTerms.slice(),hist:[],createdAt:new Date().toISOString()};
   return d}
 function createQuote(data){
@@ -568,11 +569,11 @@ function vEdit(id){
   $("fDate").onchange=function(){S.date=this.value||S.date;S.valid=addDays(S.date,+$("fDays").value||30);$("fValid").value=S.valid;sync()};
   $("fValid").onchange=function(){S.valid=this.value||S.valid;$("fDays").value=daysOf(S);sync()};
   (function(){var L=[15,30,45,60,90],sel=$("fDl"),ci=$("fDlc");
-    sel.innerHTML='<option value="">— غير محدد —</option>'+L.map(function(n){return '<option value="'+n+'">'+n+' يوم</option>'}).join("")+'<option value="c">مدة أخرى…</option>';
+    sel.innerHTML=L.map(function(n){return '<option value="'+n+'">'+n+' يوم</option>'}).join("")+'<option value="c">مدة أخرى…</option>';
     function show(){var v=+S.dlv||0;if(!v){sel.value="";ci.style.display="none"}else if(L.indexOf(v)>=0){sel.value=String(v);ci.style.display="none"}else{sel.value="c";ci.style.display="";ci.value=v}}
     show();
-    sel.onchange=function(){if(this.value==="c"){ci.style.display="";ci.focus();return}S.dlv=this.value?+this.value:"";ci.style.display="none";sync()};
-    ci.oninput=function(){var n=Math.floor(+this.value);S.dlv=n>0?n:"";sync()}})();
+    sel.onchange=function(){if(this.value==="c"){ci.style.display="";ci.focus();return}S.dlv=+this.value||60;ci.style.display="none";sync()};
+    ci.oninput=function(){var n=Math.floor(+this.value);S.dlv=n>0?n:60;sync()}})();
   $("fDays").oninput=function(){var n=+this.value;if(n>0){S.valid=addDays(S.date,n);$("fValid").value=S.valid;sync()}};
   $("fNo").oninput=function(){var bad=dupNo(this.value,curId);$("wNo").classList.toggle("bad",bad);if(bad){this.dataset.bad="1";$("wNo").querySelector("label").textContent="رقم العرض (مكرر!)";return}
     this.dataset.bad="";$("wNo").querySelector("label").textContent="رقم العرض";S.no=this.value;$("hNo").textContent=S.no;sync()};
