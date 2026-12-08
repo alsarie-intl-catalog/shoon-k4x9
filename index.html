@@ -89,6 +89,7 @@ h2.pt{font-size:19px;color:var(--navy);margin:2px 0 12px}
 .sumbox{background:var(--shade);border-radius:12px;padding:10px 12px;font-size:14px}
 .sumbox div{display:flex;justify-content:space-between;padding:3px 0}
 .sumbox .fin{border-top:2px solid var(--navy);margin-top:4px;padding-top:6px;font-weight:800;color:var(--navy);font-size:16px}
+.nx{margin:6px 0 2px}.nxbtn{color:#fff;border:0;font-weight:700;padding:7px 14px;font-size:13px}
 .stbtns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .stbtn{padding:6px 12px;border-radius:9px;border:1.5px solid;background:#fff;font-size:13px;font-weight:700}
 .tlh{font-weight:800;color:var(--navy);font-size:15px;margin:10px 0 8px}
@@ -253,6 +254,11 @@ function calc(d){
   return{vp:vp,lines:lines,gross:gross,disc:disc,after:after,vat:vat,grand:grand}
 }
 function stOf(d){return d.st||"none"}
+var NEXT={none:"prep",prep:"sub",sub:"awd",awd:"del"};
+function nextDef(d){var k=NEXT[stOf(d)];return k?stDef(k):null}
+function advanceData(d){var to=NEXT[stOf(d)];if(!to)return null;var prev=d.st,len=(d.hist||[]).length;
+  d.st=to;if(!d.hist)d.hist=[];d.hist.push({st:to,at:today()});d.updatedAt=new Date().toISOString();
+  return function(){var h=d.hist;if(h.length===len+1&&h[len].st===to){h.length=len;if(prev===undefined)delete d.st;else d.st=prev;d.updatedAt=new Date().toISOString();return true}return false}}
 function isExpired(d){return !!d.valid&&d.valid<today()&&["none","prep","sub"].indexOf(stOf(d))>=0}
 function nextNo(){
   var n=+(localStorage.getItem(K.NO)||3275);
@@ -459,6 +465,7 @@ function qcard(q){
   var d=q.data,c=calc(d);
   return '<div class="qc'+(d.archived?' arch':'')+'" data-id="'+q.id+'"><div class="h" data-open="1"><div class="no ltr">'+esc(d.no||"؟")+'</div><div class="to">'+esc(d.to||"بدون جهة")+(d.reqName?'<div class="m">'+esc(d.reqName)+'</div>':'')+'</div><div style="text-align:left">'+badge(d)+'</div></div>'+
   '<div class="m">'+dmy(d.date)+(d.reqNo?' · طلب <span class="ltr">'+esc(d.reqNo)+'</span>':'')+' · <span class="tot ltr">'+money(c.grand)+' ر.س</span>'+(d.award&&["awd","del"].indexOf(stOf(d))>=0?' · معمَّد: <span class="ltr">'+money(d.award)+'</span>':'')+'</div>'+
+  (nextDef(d)&&!d.archived?'<div class="nx"><button class="btn xs nxbtn" data-a="next" style="background:'+nextDef(d).c+'">نقل إلى: '+nextDef(d).l+' ◀</button></div>':'')+
   '<div class="acts"><button class="btn ghost xs" data-a="open">فتح</button><button class="btn ghost xs" data-a="copy">نسخ</button><button class="btn ghost xs" data-a="pdf">PDF</button><button class="btn ghost xs" data-a="wa">واتساب</button><button class="btn ghost xs" data-a="arch">'+(d.archived?'استرجاع من الأرشيف':'أرشفة')+'</button><button class="btn ghost xs" style="color:var(--red);border-color:var(--red)" data-a="del">حذف</button></div></div>'}
 function bindCards(root){
   [].forEach.call(root.querySelectorAll(".qc"),function(el){
@@ -474,6 +481,8 @@ function qAct(id,a,btn){
     if(!confirm("حذف عرض "+(q.data.no||"")+" نهائيًا؟"))return;
     snapshot(true);var keep=q;delete quotes[id];touch();
     toast("تم حذف العرض",{undo:function(){quotes[id]=keep;touch();route()}});route()}
+  else if(a==="next"){var u=advanceData(q.data);if(!u)return;touch();var nd=stDef(stOf(q.data));
+    toast("عرض "+(q.data.no||"")+" الآن: "+nd.l,{undo:function(){if(u())touch();route()}});route()}
   else if(a==="pdf")doPdf(q.data,btn);
   else if(a==="wa")doWa(q.data,btn)}
 async function doPdf(d,btn){
@@ -639,9 +648,11 @@ function pickCatalog(){
 function drawStatus(){
   var c=$("stCard");if(!c)return;
   var d=stDef(stOf(S));
-  c.innerHTML='<h3>حالة الطلب</h3><div>الحالة الحالية: '+badge(S)+'</div><div class="stbtns" id="stb"></div>'+
+  c.innerHTML='<h3>حالة الطلب</h3><div>الحالة الحالية: '+badge(S)+'</div><div id="nxW"></div><div class="stbtns" id="stb"></div>'+
   '<div class="fld" id="awW" style="display:'+(["awd","del"].indexOf(stOf(S))>=0||S.award?'':'none')+'"><label>مبلغ التعميد (ريال)</label><input id="stAw" inputmode="decimal" value="'+esc(S.award||"")+'"></div>'+
   '<div class="fld" style="margin-top:8px"><label>ملاحظة (اختياري)</label><input id="stNote" value="'+esc(S.stNote||"")+'"></div><div id="stHist"></div><div class="note">تتغير الحالة بضغطك أنت فقط، والحفظ لا يغيّرها. تاريخ كل تغيير هو يوم الضغط.</div>';
+  var nd0=nextDef(S);if(nd0){var nb=document.createElement("button");nb.className="btn nxbtn";nb.style.cssText="background:"+nd0.c+";width:100%;margin:8px 0 2px";nb.textContent="نقل إلى: "+nd0.l+" ◀";
+    nb.onclick=function(){var u=advanceData(S);if(!u)return;sync();drawStatus();$("hBadge").innerHTML=badge(S);toast("الحالة الآن: "+stDef(stOf(S)).l,{undo:function(){if(u()){sync();drawStatus();$("hBadge").innerHTML=badge(S)}}})};$("nxW").appendChild(nb)}
   var b=$("stb");ST.forEach(function(x){var e=document.createElement("button");e.className="stbtn";e.textContent=x.l;var on=stOf(S)===x.k;
     e.style.borderColor=x.c;e.style.color=on?"#fff":x.c;e.style.background=on?x.c:"#fff";
     e.onclick=function(){if(stOf(S)===x.k)return;S.st=x.k;S.hist.push({st:x.k,at:today()});sync();drawStatus();$("hBadge").innerHTML=badge(S)};b.appendChild(e)});
