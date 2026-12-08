@@ -130,11 +130,11 @@ h2.pt{font-size:19px;color:var(--navy);margin:2px 0 12px}
 .intro .body{font-size:10.5px;line-height:17px;margin-top:1px}
 .tItems{font-size:12.5px}
 .tItems th{background:var(--navy);color:#fff;font-size:9.5px;font-weight:700;border:1px solid var(--bord);height:33px;box-sizing:border-box;padding:1px 3px;line-height:12px}
-.tItems td{border:1px solid var(--bord);padding:4px 6px;vertical-align:middle}
+.tItems td{border:1px solid var(--bord);padding:3px 6px;vertical-align:middle}
 .tItems td.num{text-align:center;white-space:nowrap}
-.tItems td.desc{text-align:right;line-height:21px}
-.tItems td.desc .inote{display:block;font-size:10px;line-height:15px;color:#555}
-.tItems tr.first td{height:84px;box-sizing:border-box}
+.tItems td.desc{text-align:right;line-height:18px}
+.tItems td.desc .inote{display:block;font-size:10px;line-height:13px;color:#555}
+.tItems tr.first td{height:64px;box-sizing:border-box}
 .tItems td.tot{font-weight:700;text-align:center;white-space:nowrap}
 .tItems tr.sh td{background:#F2F2F2}
 .tItems tr.emp td{height:25px;box-sizing:border-box;padding:0}
@@ -374,7 +374,7 @@ function tailHtml(d,c,top,sigOff){
   "<div class='terms abs' style='left:383px;top:"+top+"px;width:370px'><div class='th'>الشروط والأحكام</div>"+termsHtml(d)+"</div>"+
   (settings.showSeal!==false?
   "<div class='sig abs' style='left:54px;top:"+(top+sigOff)+"px;width:243px'><div>شركة السريع الدولية المحدودة</div><div style='height:104px;margin-top:2px'><img alt='' src='"+SEAL_IMG+"' style='width:189px;height:108px;display:block;margin:0 auto'></div></div>"+
-  "<div class='sig abs' style='left:507px;top:"+(top+sigOff)+"px;width:155px'><div>مدير المبيعات</div><div style='height:92px;margin-top:2px'><img alt='' src='"+SIGN_IMG+"' style='width:100px;height:auto;display:block;margin:6px auto 0'></div><div>حسين سيد</div></div>"
+  "<div class='sig abs' style='left:507px;top:"+(top+sigOff)+"px;width:155px'><div>مدير المبيعات</div><div style='margin-top:3px;font-weight:700'>حسين سيد</div><div style='height:84px;margin-top:2px'><img alt='' src='"+SIGN_IMG+"' style='width:100px;height:auto;display:block;margin:4px auto 0'></div></div>"
   :
   "<div class='sig abs' style='left:54px;top:"+(top+sigOff)+"px;width:243px'><div>شركة السريع الدولية المحدودة</div><div style='margin-top:4px'>الختم</div></div>"+
   "<div class='sig abs' style='left:507px;top:"+(top+sigOff)+"px;width:155px'><div>مدير المبيعات</div><div style='margin-top:4px'>حسين سيد</div></div>")}
@@ -386,7 +386,7 @@ function buildPages(d){
    "<div class='terms' style='width:370px;position:absolute;top:0;left:0'><div class='th'>الشروط والأحكام</div>"+termsHtml(d)+"</div>";
   var trs=m.querySelectorAll(".tItems tr");var H=[];for(var i=0;i<n;i++)H.push(trs[i]?trs[i].offsetHeight:40);
   var termsH=m.querySelector(".terms").offsetHeight;m.innerHTML="";
-  var sigOff=Math.max(128,termsH+8),tailH=12+sigOff+(settings.showSeal!==false?122:45),HEAD=33,LIM=1000,TAILMAX=1050;
+  var sigOff=Math.max(128,termsH+8),tailH=12+sigOff+(settings.showSeal!==false?122:45),HEAD=33,LIM=1000,TAILMAX=1056;
   var pages=[],i2=0,idx=0;
   for(;;){
     var start=idx===0?409:122,y=start+HEAD,rows=[];
@@ -394,7 +394,7 @@ function buildPages(d){
     var pg={rows:rows,start:start,empties:0,tail:false,tailTop:0};
     if(i2<n){pages.push(pg);idx++;continue}
     var tgt=Math.min(724,TAILMAX-tailH);if(idx===0&&y<tgt){pg.empties=Math.max(0,Math.round((tgt-y)/25));y+=pg.empties*25}
-    if(y+tailH<=TAILMAX){pg.tail=true;pg.tailTop=y+15;pages.push(pg)}
+    if(y+tailH<=TAILMAX&&n<=6){pg.tail=true;pg.tailTop=y+15;pages.push(pg)}
     else{var mv=Math.min(2,pg.rows.length-1),mr=pg.rows.splice(pg.rows.length-mv,mv),y2=122+HEAD;mr.forEach(function(r){y2+=H[r]});
       pages.push(pg);pages.push({rows:mr,start:122,empties:0,tail:true,tailTop:y2+15})}
     break}
