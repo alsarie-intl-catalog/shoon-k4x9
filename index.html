@@ -142,6 +142,10 @@ h2.pt{font-size:19px;color:var(--navy);margin:2px 0 12px}
 .tTot td{border:1px solid var(--bord);padding:0 6px;height:23px;box-sizing:border-box;white-space:nowrap}
 .tTot td.lb{background:var(--shade);text-align:right;width:187px}
 .tTot td.vl{text-align:center;width:75px}
+.totbar{background:var(--navy);color:#fff;border-radius:12px;padding:12px 14px;margin:0 0 10px}
+.totbar .tb1{display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:13px}
+.totbar .tb1 b{font-size:24px;white-space:nowrap}
+.totbar .tb2{display:flex;justify-content:space-between;gap:8px;font-size:12px;opacity:.85;margin-top:4px}
 .tTot tr.wd td{white-space:normal;height:auto;padding:2px 6px;line-height:14px;font-size:10.5px;text-align:right;background:#fff}
 .tTot tr.fin td{background:var(--navy);color:#fff;font-weight:700}
 .terms .th{background:var(--blue);color:#fff;font-weight:700;font-size:12.5px;text-align:right;padding:4px 10px;height:24px}
@@ -588,7 +592,10 @@ function vQuotes(){
       if(qf.from&&d.date<qf.from)return false;if(qf.to&&d.date>qf.to)return false;
       if(s){var hay=[d.no,d.to,d.client,d.reqNo,d.reqName].join(" ").toLowerCase();if(hay.indexOf(s)<0)return false}
       return true});
-    $("ql").innerHTML=(L.length?'<div class="note" style="margin:0 0 6px">'+L.length+' عرض</div>':'')+(L.map(qcard).join("")||'<div class="empty">لا توجد عروض مطابقة.</div>');
+    var sg=0,sa=0;L.forEach(function(q){var c=calc(q.data);sg+=c.grand;sa+=c.after});sg=r2(sg);sa=r2(sa);
+    var filt=!!(qf.q.trim()||qf.st||qf.from||qf.to||qf.arch);
+    var bar=L.length?'<div class="totbar"><div class="tb1"><span>'+(filt?'إجمالي العروض المعروضة':'إجمالي كل العروض')+' شامل الضريبة ('+L.length+' عرض)</span><b class="ltr">'+money(sg)+' ر.س</b></div><div class="tb2"><span>الإجمالي قبل الضريبة</span><b class="ltr">'+money(sa)+' ر.س</b></div></div>':'';
+    $("ql").innerHTML=bar+(L.map(qcard).join("")||'<div class="empty">لا توجد عروض مطابقة.</div>');
     bindCards($("ql"))}
   draw();
   $("lNew").onclick=newAndOpen;
