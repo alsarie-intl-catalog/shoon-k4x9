@@ -296,9 +296,11 @@ function advanceData(d){var to=NEXT[stOf(d)];if(!to)return null;var prev=d.st,le
   d.st=to;if(!d.hist)d.hist=[];d.hist.push({st:to,at:today()});d.updatedAt=new Date().toISOString();
   return function(){var h=d.hist;if(h.length===len+1&&h[len].st===to){h.length=len;if(prev===undefined)delete d.st;else d.st=prev;d.updatedAt=new Date().toISOString();return true}return false}}
 function isExpired(d){return !!d.valid&&d.valid<today()&&["none","prep","sub"].indexOf(stOf(d))>=0}
+function renewData(d){var len=Math.max(1,diffDays(d.date,d.valid)||+settings.validDays||30);
+  d.date=today();d.valid=addDays(d.date,len);if(!d.hist)d.hist=[];d.hist.push({st:stOf(d),at:today(),ev:"renew"});d.updatedAt=new Date().toISOString();return len}
 function nextNo(){
   var n=+(localStorage.getItem(K.NO)||3275);
-  Object.keys(quotes).forEach(function(id){var x=parseInt((quotes[id].data||{}).no,10);if(!isNaN(x)&&x>n)n=x});
+  Object.keys(quotes).forEach(function(id){var dd=quotes[id].data||{},x=parseInt(dd.no,10);if(dd.imp)return;if(!isNaN(x)&&x>n)n=x});
   return n+1}
 function dupNo(no,selfId){no=String(no||"").trim();if(!no)return false;
   return Object.keys(quotes).some(function(id){return id!==selfId&&String((quotes[id].data||{}).no||"").trim()===no})}
@@ -348,7 +350,7 @@ function infoRows(d){
 function colgroup(){return "<colgroup><col style='width:34px'><col style='width:222px'><col style='width:53px'><col style='width:64px'><col style='width:76px'><col style='width:88px'><col style='width:76px'><col style='width:100px'></colgroup>"}
 function thead(vp){return "<thead><tr><th>م</th><th>البيان</th><th>الوحدة</th><th>الكمية</th><th>سعر الوحدة<br>(ر.س)</th><th>الإجمالي قبل الضريبة<br>(ر.س)</th><th>ضريبة القيمة<br>المضافة "+vp+"%</th><th>الإجمالي شامل الضريبة<br>(ر.س)</th></tr></thead>"}
 function rowHtml(it,i,ln,first){
-  return "<tr class='"+(first?"first":"")+"'><td class='num ltr'>"+(i+1)+"</td><td class='desc'>"+esc(it.d)+(it.n?"<span class='inote'>"+esc(it.n)+"</span>":"")+"</td><td class='num'>"+esc(it.u)+"</td>"+
+  return "<tr class='"+(first?"first":"")+"'><td class='num ltr'>"+(i+1)+"</td><td class='desc'"+(it.pl?" style='white-space:pre-line'":"")+">"+esc(it.d)+(it.n?"<span class='inote'>"+esc(it.n)+"</span>":"")+"</td><td class='num'>"+esc(it.u)+"</td>"+
   "<td class='num ltr'>"+money(it.q)+"</td><td class='num ltr'>"+money(it.p)+"</td><td class='num ltr'>"+money(ln.t)+"</td><td class='num ltr'>"+money(ln.v)+"</td><td class='tot ltr'>"+money(ln.inc)+"</td></tr>"}
 function totHtml(d,c){
   return "<tr><td class='lb'>الإجمالي قبل الخصم</td><td class='vl ltr'>"+money(c.gross)+"</td></tr>"+
@@ -490,7 +492,7 @@ function vDash(){
   '<div class="stat" data-f="sub"><div class="n">'+c.sub+'</div><div class="l">تم رفع العرض (مرسلة)</div></div>'+
   '<div class="stat" data-f="awd"><div class="n">'+c.awd+'</div><div class="l">تم التعميد (مقبولة)</div></div>'+
   '<div class="stat" data-f="rej"><div class="n">'+c.rej+'</div><div class="l">لم يتم التعميد (مرفوضة)</div></div>'+
-  '<div class="stat" data-f="exp"><div class="n">'+c.exp+'</div><div class="l">منتهية الصلاحية</div></div>'+
+  '<div class="stat" data-f="exp"><div class="n">'+c.exp+'</div><div class="l">انتهت صلاحيتها</div></div>'+
   '<div class="stat" data-f="del"><div class="n">'+c.del+'</div><div class="l">تم التوريد</div></div>'+
   '<div class="stat" data-f="none"><div class="n">'+c.none+'</div><div class="l">غير مصنّف</div></div></div>'+
   '<div class="card"><h3>قيمة العروض <span class="sp"></span></h3><div class="chips" id="dPer">'+Object.keys(PL).map(function(k){return '<button class="chip'+(k===dashPeriod?' on':'')+'" data-p="'+k+'">'+PL[k]+'</button>'}).join("")+'</div>'+
@@ -514,7 +516,7 @@ function qcard(q){
   return '<div class="qc'+(d.archived?' arch':'')+'" data-id="'+q.id+'"><div class="h" data-open="1"><div class="no ltr">'+esc(d.no||"؟")+'</div><div class="to">'+esc(d.to||"بدون جهة")+(d.reqName?'<div class="m">'+esc(d.reqName)+'</div>':'')+'</div><div style="text-align:left">'+badge(d)+'</div></div>'+
   '<div class="m">'+dmy(d.date)+(d.reqNo?' · طلب <span class="ltr">'+esc(d.reqNo)+'</span>':'')+' · <span class="tot ltr">'+money(c.grand)+' ر.س</span>'+(d.award&&["awd","del"].indexOf(stOf(d))>=0?' · معمَّد: <span class="ltr">'+money(d.award)+'</span>':'')+'</div>'+
   (nextDef(d)&&!d.archived?'<div class="nx"><button class="btn xs nxbtn" data-a="next" style="background:'+nextDef(d).c+'">نقل إلى: '+nextDef(d).l+' ◀</button></div>':'')+
-  '<div class="acts"><button class="btn ghost xs" data-a="open">فتح</button><button class="btn ghost xs" data-a="copy">نسخ</button><button class="btn ghost xs" data-a="pdf">PDF</button><button class="btn ghost xs" data-a="wa">واتساب</button><button class="btn ghost xs" data-a="arch">'+(d.archived?'استرجاع من الأرشيف':'أرشفة')+'</button><button class="btn ghost xs" style="color:var(--red);border-color:var(--red)" data-a="del">حذف</button></div></div>'}
+  '<div class="acts">'+(isExpired(d)&&!d.archived?'<button class="btn xs" style="background:#7a3b00" data-a="renew">تجديد</button>':'')+'<button class="btn ghost xs" data-a="open">فتح</button><button class="btn ghost xs" data-a="copy">نسخ</button><button class="btn ghost xs" data-a="pdf">PDF</button><button class="btn ghost xs" data-a="wa">واتساب</button><button class="btn ghost xs" data-a="arch">'+(d.archived?'استرجاع من الأرشيف':'أرشفة')+'</button><button class="btn ghost xs" style="color:var(--red);border-color:var(--red)" data-a="del">حذف</button></div></div>'}
 function bindCards(root){
   [].forEach.call(root.querySelectorAll(".qc"),function(el){
     var id=el.getAttribute("data-id");
@@ -524,6 +526,7 @@ function qAct(id,a,btn){
   var q=quotes[id];if(!q)return;
   if(a==="open")go("#/q/"+id);
   else if(a==="copy"){var n=copyQuote(id);toast("تم إنشاء نسخة جديدة");go("#/q/"+n)}
+  else if(a==="renew"){if(!confirm("تجديد عرض "+(q.data.no||"")+"؟ يصبح تاريخه اليوم ويبقى نفس الرقم والبنود والأسعار والحالة."))return;var ln=renewData(q.data);touch();toast("تم التجديد: ساري "+ln+" يومًا من اليوم");route()}
   else if(a==="arch"){q.data.archived=!q.data.archived;touch();toast(q.data.archived?"تمت الأرشفة":"تم الاسترجاع");route()}
   else if(a==="del"){
     if(!confirm("حذف عرض "+(q.data.no||"")+" نهائيًا؟"))return;
@@ -552,7 +555,7 @@ function vQuotes(){
   setActive("quotes");
   var h='<div class="wrap"><div class="row" style="margin-bottom:10px"><h2 class="pt" style="margin:0;flex:1">عروض الأسعار</h2><button class="btn" id="lNew">+ عرض جديد</button></div>'+
   '<div class="card"><input class="inp" id="fq" placeholder="بحث: رقم العرض، اسم العميل، رقم الطلب، اسم الطلب" value="'+esc(qf.q)+'">'+
-  '<div class="chips" id="fst">'+[{k:"",l:"الكل"}].concat(ST).concat([{k:"exp",l:"منتهية الصلاحية"}]).map(function(x){return '<button class="chip'+(qf.st===x.k?' on':'')+'" data-k="'+x.k+'">'+x.l+'</button>'}).join("")+'</div>'+
+  '<div class="chips" id="fst">'+[{k:"",l:"الكل"}].concat(ST).concat([{k:"exp",l:"انتهت صلاحيتها"}]).map(function(x){return '<button class="chip'+(qf.st===x.k?' on':'')+'" data-k="'+x.k+'">'+x.l+'</button>'}).join("")+'</div>'+
   '<div class="g2"><div class="fld"><label>من تاريخ</label><input type="date" id="ff" value="'+qf.from+'"></div><div class="fld"><label>إلى تاريخ</label><input type="date" id="ft" value="'+qf.to+'"></div></div>'+
   '<label style="font-size:13px;display:block;margin-top:8px"><input type="checkbox" id="fa"'+(qf.arch?' checked':'')+'> عرض المؤرشفة فقط</label></div><div id="ql"></div></div>';
   view.innerHTML=h;
@@ -615,7 +618,7 @@ function vEdit(id){
   '<div class="sumbox" id="sumBox" style="margin-top:10px"></div><div class="note">الضريبة تُحسب على المبلغ بعد الخصم، ونسبتها الافتراضية من الإعدادات.</div></div>'+
   '<div class="card"><h3>الشروط والأحكام</h3><div id="terms"></div><div class="row"><button class="btn ghost xs" id="bTadd">+ شرط</button></div><div class="note">{days} تُستبدل بمدة الصلاحية و{pay} بطريقة الدفع تلقائيًا.</div></div>'+
   '<div class="card" id="stCard"></div>'+
-  '<div class="card"><h3>إجراءات</h3><div class="row"><button class="btn blue" id="bPdf">تنزيل PDF</button><button class="btn ghost" id="bPrint">طباعة</button><button class="btn green" id="bWa">مشاركة واتساب</button><button class="btn ghost" id="bCopy">نسخ العرض</button><button class="btn ghost" id="bArch">'+(S.archived?'استرجاع من الأرشيف':'أرشفة')+'</button><button class="btn ghost" id="bDel" style="color:var(--red);border-color:var(--red)">حذف</button></div>'+
+  '<div class="card"><h3>إجراءات</h3><div class="row"><button class="btn blue" id="bPdf">تنزيل PDF</button><button class="btn ghost" id="bPrint">طباعة</button><button class="btn green" id="bWa">مشاركة واتساب</button><button class="btn ghost" id="bCopy">نسخ العرض</button><button class="btn ghost" id="bRenew" style="color:#7a3b00;border-color:#7a3b00">تجديد العرض</button><button class="btn ghost" id="bArch">'+(S.archived?'استرجاع من الأرشيف':'أرشفة')+'</button><button class="btn ghost" id="bDel" style="color:var(--red);border-color:var(--red)">حذف</button></div>'+
   '<div class="note" id="meta"></div></div></div>'+
   '<div id="tPrev" style="display:none"><div class="card"><div class="note" id="prevInfo" style="margin:0 0 6px"></div><div id="prevWrap"><div id="prevScaler"></div></div></div></div></div>';
   view.innerHTML=h;
@@ -647,6 +650,7 @@ function vEdit(id){
   $("bTadd").onclick=function(){S.terms.push("");drawTerms();sync()};
   $("bPdf").onclick=function(){doPdf(S,this)};$("bWa").onclick=function(){doWa(S,this)};
   $("bPrint").onclick=async function(){var r=$("printRoot");r.innerHTML=buildPages(S).join("");await document.fonts.ready;setTimeout(function(){window.print();setTimeout(function(){r.innerHTML=""},500)},150)};
+  $("bRenew").onclick=function(){if(!confirm("تجديد هذا العرض؟ يصبح تاريخه اليوم ويبقى نفس الرقم والبنود والأسعار والحالة."))return;var ln=renewData(S);sync();toast("تم التجديد: ساري "+ln+" يومًا من اليوم");vEdit(curId)};
   $("bCopy").onclick=function(){var n=copyQuote(curId);toast("تم إنشاء نسخة جديدة");go("#/q/"+n)};
   $("bArch").onclick=function(){S.archived=!S.archived;sync();toast(S.archived?"تمت الأرشفة":"تم الاسترجاع");go("#/quotes")};
   $("bDel").onclick=function(){qAct(curId,"del");go("#/quotes")};
@@ -708,7 +712,7 @@ function drawStatus(){
   $("stNote").oninput=function(){S.stNote=this.value;sync()};
   var h=S.hist.slice().reverse();
   $("stHist").innerHTML=h.length?'<div class="tlh">سجل الحالة</div>'+h.map(function(x,n){var df=stDef(x.st),wd="";try{var dt=new Date(x.at+"T12:00:00");if(!isNaN(dt))wd=WD[dt.getDay()]+" "}catch(e){}
-    return '<div class="tlr"><span class="tld" style="background:'+df.c+'"></span><div><div class="tlt">'+df.l+(n===0?' <span class="tlc" style="color:'+df.c+';background:'+df.bg+'">الحالية</span>':'')+'</div><div class="tls">'+wd+dmy(x.at)+(x.lbl?' · تصنيف أولي':'')+'</div></div></div>'}).join(""):'<div class="note">لا توجد تغييرات حالة مسجلة بعد.</div>'}
+    var rn=x.ev==="renew";return '<div class="tlr"><span class="tld" style="background:'+(rn?'#7a3b00':df.c)+'"></span><div><div class="tlt">'+(rn?'تجديد العرض':df.l)+(!rn&&n===h.findIndex(function(z){return z.ev!=="renew"})?' <span class="tlc" style="color:'+df.c+';background:'+df.bg+'">الحالية</span>':'')+'</div><div class="tls">'+wd+dmy(x.at)+(x.lbl?' · تصنيف أولي':'')+(x.imp?' · مستورد':'')+'</div></div></div>'}).join(""):'<div class="note">لا توجد تغييرات حالة مسجلة بعد.</div>'}
 
 /* ---------- clients ---------- */
 function vClients(){
@@ -764,13 +768,14 @@ function itemForm(id){
 /* ---------- backup / restore ---------- */
 function packAll(){return {app:"shoon",v:2,at:new Date().toISOString(),nokey:localStorage.getItem(K.NO),quotes:quotes,clients:clients,catalog:cat,settings:settings}}
 function mergePack(p,over){
-  var add=0,rep=0;
+  var add=0,rep=0,skip=0;
   Object.keys(p.quotes||{}).forEach(function(id){var q=p.quotes[id];if(!q||!q.data)return;normQ(q.data);
+    if(q.data.imp&&!quotes[id]&&Object.keys(quotes).some(function(k){var e=quotes[k].data||{};return String(e.no||"")===String(q.data.no||"")&&String(e.reqNo||"")===String(q.data.reqNo||"")&&String(e.date||"")===String(q.data.date||"")})){skip=(typeof skip==="number"?skip:0)+1;return}
     if(!quotes[id]){quotes[id]=q;add++}else if(over){quotes[id]=q;rep++}});
   (p.clients||[]).forEach(function(c){if(!clients.some(function(x){return x.id===c.id}))clients.push(c)});
   (p.catalog||[]).forEach(function(c){if(!cat.some(function(x){return x.id===c.id}))cat.push(c)});
   var n=+p.nokey||0;if(n>+(localStorage.getItem(K.NO)||0))localStorage.setItem(K.NO,String(n));
-  touch();flush();return{add:add,rep:rep}}
+  touch();flush();return{add:add,rep:rep,skip:skip}}
 /* import from the old page (#imp=...) */
 function importHash(){
   var m=(location.hash||"").match(/^#imp=(.+)$/);if(!m)return;
@@ -836,7 +841,7 @@ function vSettings(){
   $("fRs").onchange=function(){var f=this.files&&this.files[0];if(!f)return;var rd=new FileReader(),inp=this;
     rd.onload=function(){try{var p=JSON.parse(rd.result);if(!p||p.app!=="shoon"||!p.quotes)throw 0;
       var over=confirm("موافق = استبدال العروض الموجودة بنفس المعرّف بالنسخة، وإضافة المفقود.\nإلغاء = إضافة المفقود فقط (بدون تغيير الموجود).");
-      snapshot(true);var r=mergePack(p,over);alert("تم الاسترجاع: أُضيف "+r.add+" وتم استبدال "+r.rep)}catch(e){alert("الملف غير صالح: ليس نسخة احتياطية لعروض الشؤون")}inp.value=""};rd.readAsText(f)};
+      snapshot(true);var r=mergePack(p,over);alert("تم الاسترجاع: أُضيف "+r.add+" وتم استبدال "+r.rep+(r.skip?" وتخطّي "+r.skip+" (موجود مسبقًا)":""))}catch(e){alert("الملف غير صالح: ليس نسخة احتياطية لعروض الشؤون")}inp.value=""};rd.readAsText(f)};
   [].forEach.call(view.querySelectorAll("[data-s]"),function(b){b.onclick=function(){var s=snaps[+b.dataset.s];if(!s)return;
     if(!confirm("استرجاع نسخة "+dmy(s.day)+"؟ تُضاف العروض المفقودة وتُستبدل الموجودة بنسختها."))return;
     snapshot(true);var r=mergePack(s.pack,true);toast("تم: أُضيف "+r.add+" واستُبدل "+r.rep)}});
