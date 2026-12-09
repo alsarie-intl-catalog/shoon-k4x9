@@ -951,7 +951,7 @@ if(!window.__bootDone){window.__bootDone=1;try{route()}catch(e){var v=document.g
 window.__ready=true;try{sessionStorage.removeItem("shoonAutoRec")}catch(e){}try{localStorage.setItem("shoonBootMs",String(Math.round(performance.now())))}catch(e){}var bf=document.getElementById("bootfail");if(bf)bf.style.display="none";
 setTimeout(function(){try{snapshot(false)}catch(e){}runMigrations()},600);
 setTimeout(function(){loadLibs().catch(function(){})},4000);
-if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){try{r.unregister()}catch(e){}});if(rs.length&&window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k)})})}).catch(function(){})})}
 })();
 
 /* local Arabic auto-correct (rule-based, runs in browser only) */
