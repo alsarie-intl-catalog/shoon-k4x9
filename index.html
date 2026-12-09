@@ -328,7 +328,7 @@ function snapshot(force){
   if(!force&&snaps.length&&snaps[snaps.length-1].day===t)return;
   snaps.push({day:t,at:new Date().toISOString(),n:Object.keys(quotes).length,pack:{quotes:quotes,clients:clients,catalog:cat,nokey:localStorage.getItem(K.NO)}});
   while(snaps.length>5)snaps.shift();
-  while(snaps.length>1&&!lsSet(K.SNAP,snaps))snaps.shift();
+  while(!lsSet(K.SNAP,snaps)&&snaps.length>1)snaps.shift();
   saveState.ok=true;
 }
 
@@ -771,7 +771,7 @@ function mergePack(p,over){
   var add=0,rep=0,skip=0;
   Object.keys(p.quotes||{}).forEach(function(id){var q=p.quotes[id];if(!q||!q.data)return;normQ(q.data);
     if(q.data.imp&&!quotes[id]&&Object.keys(quotes).some(function(k){var e=quotes[k].data||{};return String(e.no||"")===String(q.data.no||"")&&String(e.reqNo||"")===String(q.data.reqNo||"")&&String(e.date||"")===String(q.data.date||"")})){skip=(typeof skip==="number"?skip:0)+1;return}
-    if(!quotes[id]){quotes[id]=q;add++}else if(over){quotes[id]=q;rep++}});
+    if(!quotes[id]){impToSent(q.data);quotes[id]=q;add++}else if(over){quotes[id]=q;rep++}});
   (p.clients||[]).forEach(function(c){if(!clients.some(function(x){return x.id===c.id}))clients.push(c)});
   (p.catalog||[]).forEach(function(c){if(!cat.some(function(x){return x.id===c.id}))cat.push(c)});
   var n=+p.nokey||0;if(n>+(localStorage.getItem(K.NO)||0))localStorage.setItem(K.NO,String(n));
@@ -908,6 +908,13 @@ function route(){
 window.addEventListener("hashchange",route);
 window.__app={route:route,quotes:function(){return quotes},calc:calc,buildPages:buildPages,pdfBlob:pdfBlob,settings:function(){return settings},createQuote:createQuote};
 
+/* ---------- one-time migration: imported old quotes are already sent -> "تم رفع العرض" ---------- */
+function impToSent(d){if(!d||!d.imp||stOf(d)!=="prep"||!d.hist||d.hist.length!==1||!d.hist[0].imp)return false;
+  d.st="sub";d.hist.push({st:"sub",at:today(),imp:1});d.updatedAt=new Date().toISOString();return true}
+try{if(!localStorage.getItem("shoonMigImp1")){
+  var cand=Object.keys(quotes).filter(function(k){var d=quotes[k]&&quotes[k].data;return d&&d.imp&&stOf(d)==="prep"&&d.hist&&d.hist.length===1&&d.hist[0].imp});
+  if(cand.length){snapshot(true);cand.forEach(function(k){impToSent(quotes[k].data)});touch();flush()}
+  localStorage.setItem("shoonMigImp1","1")}}catch(e){}
 /* ---------- boot ---------- */
 try{snapshot(false)}catch(e){}
 if(!window.__bootDone){window.__bootDone=1;try{route()}catch(e){var v=document.getElementById("view");if(v)v.innerHTML='<div class="wrap"><div class="card"><h3>تعذر فتح الشاشة</h3><div class="note">بياناتك محفوظة ولم تتغير. اضغط للعودة للرئيسية.</div><a class="btn" href="#/quotes">فتح قائمة العروض</a><div class="note" style="direction:ltr;text-align:left">'+String(e&&e.message||e).replace(/</g,"&lt;")+'</div></div></div>'}}
