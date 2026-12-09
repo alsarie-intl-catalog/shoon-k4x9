@@ -356,8 +356,9 @@ function infoRows(d){
   (+d.dlv>0?"<tr><td class='lb'>مدة التوريد والتركيب</td><td class='vl'>"+dlvTxt(d.dlv)+"</td></tr>":"")}
 function colgroup(){return "<colgroup><col style='width:34px'><col style='width:222px'><col style='width:53px'><col style='width:64px'><col style='width:76px'><col style='width:88px'><col style='width:76px'><col style='width:100px'></colgroup>"}
 function thead(vp){return "<thead><tr><th>م</th><th>البيان</th><th>الوحدة</th><th>الكمية</th><th>سعر الوحدة<br>(ر.س)</th><th>الإجمالي قبل الضريبة<br>(ر.س)</th><th>ضريبة القيمة<br>المضافة "+vp+"%</th><th>الإجمالي شامل الضريبة<br>(ر.س)</th></tr></thead>"}
+function unitDisp(u){u=String(u==null?"":u).trim();return /^(متر|م)\s*(٢|2|²|مربع)$/.test(u)?"م²":u}
 function rowHtml(it,i,ln,first){
-  return "<tr class='"+(first?"first":"")+"'><td class='num ltr'>"+(i+1)+"</td><td class='desc'"+(it.pl?" style='white-space:pre-line'":"")+">"+esc(it.d)+(it.n?"<span class='inote'>"+esc(it.n)+"</span>":"")+"</td><td class='num'>"+esc(it.u)+"</td>"+
+  return "<tr class='"+(first?"first":"")+"'><td class='num ltr'>"+(i+1)+"</td><td class='desc'"+(it.pl?" style='white-space:pre-line'":"")+">"+esc(it.d)+(it.n?"<span class='inote'>"+esc(it.n)+"</span>":"")+"</td><td class='num'>"+esc(unitDisp(it.u))+"</td>"+
   "<td class='num ltr'>"+money(it.q)+"</td><td class='num ltr'>"+money(it.p)+"</td><td class='num ltr'>"+money(ln.t)+"</td><td class='num ltr'>"+money(ln.v)+"</td><td class='tot ltr'>"+money(ln.inc)+"</td></tr>"}
 var AW={m:["","واحد","اثنان","ثلاثة","أربعة","خمسة","ستة","سبعة","ثمانية","تسعة","عشرة","أحد عشر","اثنا عشر","ثلاثة عشر","أربعة عشر","خمسة عشر","ستة عشر","سبعة عشر","ثمانية عشر","تسعة عشر"],
  f:["","واحدة","اثنتان","ثلاث","أربع","خمس","ست","سبع","ثمان","تسع","عشر","إحدى عشرة","اثنتا عشرة","ثلاث عشرة","أربع عشرة","خمس عشرة","ست عشرة","سبع عشرة","ثماني عشرة","تسع عشرة"]},
