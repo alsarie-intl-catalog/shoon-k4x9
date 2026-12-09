@@ -142,7 +142,7 @@ h2.pt{font-size:19px;color:var(--navy);margin:2px 0 12px}
 .tTot td{border:1px solid var(--bord);padding:0 6px;height:23px;box-sizing:border-box;white-space:nowrap}
 .tTot td.lb{background:var(--shade);text-align:right;width:187px}
 .tTot td.vl{text-align:center;width:75px}
-.tTot tr.wd td{white-space:normal;height:auto;padding:4px 6px;line-height:16px;font-size:11px;text-align:right;background:#fff}
+.tTot tr.wd td{white-space:normal;height:auto;padding:2px 6px;line-height:14px;font-size:10.5px;text-align:right;background:#fff}
 .tTot tr.fin td{background:var(--navy);color:#fff;font-weight:700}
 .terms .th{background:var(--blue);color:#fff;font-weight:700;font-size:12.5px;text-align:right;padding:4px 10px;height:24px}
 .terms .tr{font-size:11.5px;text-align:right;padding:4px 10px;border-bottom:1px solid var(--bord);line-height:17px}
@@ -360,6 +360,7 @@ var AW={m:["","واحد","اثنان","ثلاثة","أربعة","خمسة","ست
 function aw99(n,g){var G=AW[g];if(n<20)return G[n];var u=n%10,t=Math.floor(n/10);return (u?G[u]+" و":"")+AT[t]}
 function aw999(n,g){var h=Math.floor(n/100),r=n%100,a=[];if(h)a.push(AH[h]);if(r)a.push(aw99(r,g));return a.join(" و")}
 function awScale(n,one,two,pl,sg){if(n===1)return one;if(n===2)return two;if(n>=3&&n<=10)return aw99(n,"m")+" "+pl;
+  if(n%100>=3&&n%100<=10)return aw999(n,"m")+" "+pl;
   if(n%100===0)return (n===200?"مائتا":aw999(n,"m"))+" "+one;return aw999(n,"m")+" "+sg}
 function numWords(n,g){n=Math.floor(n);if(n===0)return "صفر";var parts=[],b=Math.floor(n/1e9),m=Math.floor(n/1e6)%1000,t=Math.floor(n/1e3)%1000,r=n%1000;
   if(b)parts.push(awScale(b,"مليار","ملياران","مليارات","ملياراً"));
@@ -413,7 +414,7 @@ function buildPages(d){
    "<div class='terms' style='width:370px;position:absolute;top:0;left:0'><div class='th'>الشروط والأحكام</div>"+termsHtml(d)+"</div>";
   var trs=m.querySelectorAll(".tItems tr");var H=[];for(var i=0;i<n;i++)H.push(trs[i]?trs[i].offsetHeight:40);
   var termsH=m.querySelector(".terms").offsetHeight;m.innerHTML="<table class='tTot' style='width:262px'><tbody>"+totHtml(d,c)+"</tbody></table>";var totH=m.querySelector(".tTot").offsetHeight;m.innerHTML="";
-  var sigOff=Math.max(128,termsH+8,totH+10),tailH=12+sigOff+(settings.showSeal!==false?132:45),HEAD=33,LIM=1000,TAILMAX=1056;
+  var sigOff=Math.max(128,termsH+8,totH+2),tailH=12+sigOff+(settings.showSeal!==false?132:45),HEAD=33,LIM=1000,TAILMAX=1056;
   var pages=[],i2=0,idx=0;
   for(;;){
     var start=idx===0?409:122,y=start+HEAD,rows=[];
