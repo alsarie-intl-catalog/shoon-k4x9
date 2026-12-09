@@ -815,7 +815,7 @@ function vSettings(){
   '<div class="card"><h3>صورة الختم والتوقيع (على هذا الجهاز فقط)</h3><div class="note">الصورتان محفوظتان في هذا الجهاز فقط ولا تُرفعان لأي مكان ولا تدخلان في النسخة الاحتياطية. على جهاز جديد استوردهما مرة واحدة من ملف الصورة.</div>'+
   ['seal','sign'].map(function(w){var im=getImg(w),nm=w==="seal"?"الختم":"التوقيع";return '<div class="kv"><span>'+nm+': '+(im?'<b style="color:var(--green)">محفوظ ✓</b>':'<b style="color:#b00">غير موجود</b>')+'</span><span class="row" style="gap:6px">'+(im?'<img alt="" src="'+im+'" style="height:34px;max-width:80px;object-fit:contain;background:#fff;border:1px solid #ddd">':'')+'<button class="btn ghost xs" data-im="'+w+'">استيراد</button>'+(im?'<button class="btn ghost xs" data-imd="'+w+'">حذف</button>':'')+'</span></div>'}).join("")+
   '<input type="file" id="fIm" accept="image/*" style="display:none"></div>'+
-  '<div class="card"><h3>النسخ الاحتياطي والاسترجاع</h3><div class="row"><button class="btn ghost" id="bBk">تنزيل نسخة احتياطية كاملة</button><button class="btn ghost" id="bRs">استرجاع من ملف</button><input type="file" id="fRs" accept=".json,application/json" style="display:none"></div>'+
+  '<div class="card"><h3>النسخ الاحتياطي والاسترجاع</h3><div class="row"><button class="btn ghost" id="bBk">تنزيل نسخة احتياطية كاملة</button><button class="btn ghost" id="bRs">استرجاع من ملف</button><input type="file" id="fRs" style="display:none"></div>'+
   '<div class="note">النسخة تشمل العروض والحالات والعملاء والأصناف والإعدادات. ملفات النسخ القديمة (عروض فقط) تُقبل أيضًا.</div>'+
   '<div class="tlh">نسخ تلقائية على هذا الجهاز (آخر 5 أيام)</div>'+(snaps.length?snaps.slice().reverse().map(function(s,i){return '<div class="kv"><span>'+dmy(s.day)+' · '+s.n+' عرض</span><button class="btn ghost xs" data-s="'+(snaps.length-1-i)+'">استرجاع</button></div>'}).join(""):'<div class="note">تُحفظ نسخة تلقائية مرة كل يوم عند فتح التطبيق.</div>')+'</div>'+
   '<div class="card"><h3>الحفظ والمزامنة</h3><div class="kv"><span>مكان الحفظ الحالي</span><b>هذا الجهاز (هذا المتصفح)</b></div><div class="kv"><span>النقل بين الأجهزة</span><b style="color:var(--green)">بالنسخة الاحتياطية</b></div><div class="note">كل جهاز يحفظ بياناته بنفسه. لنقل العروض من جهاز إلى آخر: نزّل نسخة احتياطية من الجهاز الأول، ثم افتح الإعدادات في الجهاز الثاني واضغط «استرجاع من ملف».</div></div>'+
@@ -839,9 +839,9 @@ function vSettings(){
   $("bBk").onclick=function(){flush();dl(new Blob([JSON.stringify(packAll())],{type:"application/json"}),"shoon-backup-"+today()+".json")};
   $("bRs").onclick=function(){$("fRs").click()};
   $("fRs").onchange=function(){var f=this.files&&this.files[0];if(!f)return;var rd=new FileReader(),inp=this;
-    rd.onload=function(){try{var p=JSON.parse(rd.result);if(!p||p.app!=="shoon"||!p.quotes)throw 0;
+    rd.onload=function(){try{var p=JSON.parse(String(rd.result).replace(/^\uFEFF/,""));if(!p||p.app!=="shoon"||!p.quotes)throw 0;
       var over=confirm("موافق = استبدال العروض الموجودة بنفس المعرّف بالنسخة، وإضافة المفقود.\nإلغاء = إضافة المفقود فقط (بدون تغيير الموجود).");
-      snapshot(true);var r=mergePack(p,over);alert("تم الاسترجاع: أُضيف "+r.add+" وتم استبدال "+r.rep+(r.skip?" وتخطّي "+r.skip+" (موجود مسبقًا)":""))}catch(e){alert("الملف غير صالح: ليس نسخة احتياطية لعروض الشؤون")}inp.value=""};rd.readAsText(f)};
+      snapshot(true);var r=mergePack(p,over);alert("تم الاسترجاع: أُضيف "+r.add+" وتم استبدال "+r.rep+(r.skip?" وتخطّي "+r.skip+" (موجود مسبقًا)":""));route()}catch(e){alert("الملف غير صالح: ليس نسخة احتياطية لعروض الشؤون")}inp.value=""};rd.readAsText(f)};
   [].forEach.call(view.querySelectorAll("[data-s]"),function(b){b.onclick=function(){var s=snaps[+b.dataset.s];if(!s)return;
     if(!confirm("استرجاع نسخة "+dmy(s.day)+"؟ تُضاف العروض المفقودة وتُستبدل الموجودة بنسختها."))return;
     snapshot(true);var r=mergePack(s.pack,true);toast("تم: أُضيف "+r.add+" واستُبدل "+r.rep)}});
