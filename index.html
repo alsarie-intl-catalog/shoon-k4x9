@@ -179,7 +179,7 @@ function show(msg){if(window.__ready||shown)return;shown=true;var b=document.get
 window.__bootShow=show;
 window.addEventListener("error",function(e){if(!window.__ready)show(e&&e.message)});
 window.addEventListener("unhandledrejection",function(e){if(!window.__ready)show(e&&e.reason&&e.reason.message)});
-setTimeout(function(){if(!window.__ready)show("timeout")},7000);
+setTimeout(function(){if(!window.__ready)show("timeout")},4000);
 document.getElementById("bfR").onclick=async function(){try{var r=await navigator.serviceWorker.getRegistrations();for(var i=0;i<r.length;i++)await r[i].unregister();var k=await caches.keys();for(var j=0;j<k.length;j++)await caches.delete(k[j])}catch(x){}location.reload()};
 document.getElementById("bfS").onclick=function(){
   var M=document.getElementById("bfM");
@@ -193,7 +193,7 @@ document.getElementById("bfS").onclick=function(){
 })();
 </script>
 <div id="top"><div class="ttl"><b>عروض الشؤون</b><span>شركة السريع الدولية المحدودة</span></div><span class="sv" id="svind">محفوظ على هذا الجهاز</span></div>
-<div id="view"></div>
+<div id="view"><div style="padding:40px 20px;text-align:center;color:#667085">جاري الفتح…</div></div>
 <div id="printRoot"></div>
 <div id="nav">
 <a href="#/" data-n="dash"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>الرئيسية</a>
@@ -255,7 +255,7 @@ var settings=lsGet(K.SET,{});
 try{var RAW=localStorage.getItem(K.LIST),RV="v9";
   if(RAW&&localStorage.getItem("shoonRawV")!==RV){localStorage.setItem("shoonRawBak",RAW);localStorage.setItem("shoonRawV",RV)}
   else if(RAW){try{JSON.parse(RAW)}catch(pe){localStorage.setItem("shoonCorruptBak",RAW)}}}catch(e){}
-var quotes=lsGet(K.LIST,{});
+var quotes=lsGet(K.LIST,{});if(!quotes||typeof quotes!=="object"||Array.isArray(quotes))quotes={};Object.keys(quotes).forEach(function(k){var q=quotes[k];if(!q||typeof q!=="object"||!q.data||typeof q.data!=="object")delete quotes[k]});
 var clients=lsGet(K.CLI,[]);
 var cat=lsGet(K.CAT,[]);cat.forEach(function(c){if(c&&c.d)c.d=fixGlue(c.d)});
 var dirty=false,saveT=null;
@@ -911,14 +911,15 @@ window.__app={route:route,quotes:function(){return quotes},calc:calc,buildPages:
 /* ---------- one-time migration: imported old quotes are already sent -> "تم رفع العرض" ---------- */
 function impToSent(d){if(!d||!d.imp||stOf(d)!=="prep"||!d.hist||d.hist.length!==1||!d.hist[0].imp)return false;
   d.st="sub";d.hist.push({st:"sub",at:today(),imp:1});d.updatedAt=new Date().toISOString();return true}
-try{if(!localStorage.getItem("shoonMigImp1")){
-  var cand=Object.keys(quotes).filter(function(k){var d=quotes[k]&&quotes[k].data;return d&&d.imp&&stOf(d)==="prep"&&d.hist&&d.hist.length===1&&d.hist[0].imp});
-  if(cand.length){snapshot(true);cand.forEach(function(k){impToSent(quotes[k].data)});touch();flush()}
-  localStorage.setItem("shoonMigImp1","1")}}catch(e){}
+function runMigrations(){
+  try{if(!localStorage.getItem("shoonMigImp1")){
+    var cand=Object.keys(quotes).filter(function(k){var d=quotes[k]&&quotes[k].data;return d&&d.imp&&stOf(d)==="prep"&&d.hist&&d.hist.length===1&&d.hist[0].imp});
+    if(cand.length){try{snapshot(true)}catch(e){}cand.forEach(function(k){try{impToSent(quotes[k].data)}catch(e){}});touch();flush()}
+    localStorage.setItem("shoonMigImp1","1");if(cand.length)try{route()}catch(e){}}}catch(e){}}
 /* ---------- boot ---------- */
-try{snapshot(false)}catch(e){}
 if(!window.__bootDone){window.__bootDone=1;try{route()}catch(e){var v=document.getElementById("view");if(v)v.innerHTML='<div class="wrap"><div class="card"><h3>تعذر فتح الشاشة</h3><div class="note">بياناتك محفوظة ولم تتغير. اضغط للعودة للرئيسية.</div><a class="btn" href="#/quotes">فتح قائمة العروض</a><div class="note" style="direction:ltr;text-align:left">'+String(e&&e.message||e).replace(/</g,"&lt;")+'</div></div></div>'}}
 window.__ready=true;var bf=document.getElementById("bootfail");if(bf)bf.style.display="none";
+setTimeout(function(){try{snapshot(false)}catch(e){}runMigrations()},600);
 setTimeout(function(){loadLibs().catch(function(){})},4000);
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
 })();

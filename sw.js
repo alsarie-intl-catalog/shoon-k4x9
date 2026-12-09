@@ -1,8 +1,8 @@
-const V='shoon-v20',LIB='shoon-lib';
+const V='shoon-v21',LIB='shoon-lib';
 const CORE=['./','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png'];
 const CDN=['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap'];
-self.addEventListener('install',e=>{e.waitUntil((async()=>{self.skipWaiting();const c=await caches.open(V);try{await c.addAll(CORE)}catch(x){}})())});
-self.addEventListener('activate',e=>{e.waitUntil((async()=>{for(const k of await caches.keys())if(k!==V&&k!==LIB)await caches.delete(k);await self.clients.claim()})())});
+self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(V);for(const u of CORE){try{await c.add(u)}catch(x){}}self.skipWaiting()})())});
+self.addEventListener('activate',e=>{e.waitUntil((async()=>{const ok=await (await caches.open(V)).match('./');if(ok){for(const k of await caches.keys())if(k!==V&&k!==LIB)await caches.delete(k)}await self.clients.claim()})())});
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;
   const u=new URL(r.url);
