@@ -1,4 +1,4 @@
-const V='shoon-v24',LIB='shoon-lib';
+const V='shoon-v25',LIB='shoon-lib';
 const CORE=['./','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png'];
 const CDN=['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap'];
 self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(V);for(const u of CORE){try{await c.add(u)}catch(x){}}self.skipWaiting()})())});
@@ -10,10 +10,14 @@ self.addEventListener('fetch',e=>{
   if(u.origin!==location.origin&&!lib)return;
   if(r.mode==='navigate'){
     e.respondWith((async()=>{
-      const c=await caches.open(V);const m=await c.match('./');
-      const net=fetch(r).then(x=>{if(x&&x.ok)c.put('./',x.clone());return x});
-      if(m){e.waitUntil(net.catch(()=>{}));return m}
-      try{return await net}catch(x){return (await caches.match(r))||Response.error()}
+      try{
+        const m=await Promise.race([caches.open(V).then(c=>c.match('./')),new Promise(res=>setTimeout(()=>res(null),2000))]);
+        const net=fetch(r).then(x=>{if(x&&x.ok){const cp=x.clone();caches.open(V).then(c=>c.put('./',cp)).catch(()=>{})}return x});
+        if(m){e.waitUntil(net.catch(()=>{}));return m}
+        return await net;
+      }catch(x){
+        try{return await fetch(r)}catch(y){return (await caches.match('./'))||Response.error()}
+      }
     })());
     return;
   }
