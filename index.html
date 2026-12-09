@@ -838,9 +838,15 @@ function vSettings(){
   [].forEach.call(view.querySelectorAll("textarea"),grow);
   $("bBk").onclick=function(){flush();dl(new Blob([JSON.stringify(packAll())],{type:"application/json"}),"shoon-backup-"+today()+".json")};
   $("bRs").onclick=function(){$("fRs").click()};
-  function importText(txt,nm){var p=null,raw=String(txt||"").replace(/^\uFEFF/,"").trim();
-    try{p=JSON.parse(raw)}catch(e){var a=raw.indexOf("{"),b=raw.lastIndexOf("}");if(a>=0&&b>a){try{p=JSON.parse(raw.slice(a,b+1))}catch(e2){}}}
-    if(!p||p.app!=="shoon"||!p.quotes||typeof p.quotes!=="object"){alert("لم يتم الاستيراد: المحتوى ليس نسخة عروض الشؤون."+(nm?"\nالملف: "+nm:"")+"\nالحجم: "+raw.length+" حرف");return}
+  function importText(txt,nm){var p=null,raw=String(txt||""),perr="";
+    function fix(t){return t.replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\u00AD\u061C]/g,"").replace(/[\u00A0\u2007\u202F]/g," ").replace(/[\u201C\u201D\u201E\u201F\u2033\u00AB\u00BB]/g,'"').replace(/[\u2018\u2019\u201A\u201B]/g,"'").replace(/[\u0660-\u0669]/g,function(c){return String(c.charCodeAt(0)-1632)}).replace(/[\u06F0-\u06F9]/g,function(c){return String(c.charCodeAt(0)-1776)}).trim()}
+    function tryP(t){try{return JSON.parse(t)}catch(e){perr=String(e&&e.message||e);return null}}
+    var f1=fix(raw);p=tryP(f1);
+    if(!p){var a=f1.indexOf("{"),b=f1.lastIndexOf("}");if(a>=0&&b>a)p=tryP(f1.slice(a,b+1))}
+    if(!p){var f2=f1.replace(/,\s*([}\]])/g,"$1").replace(/\s+/g," ");var a2=f2.indexOf("{"),b2=f2.lastIndexOf("}");if(a2>=0&&b2>a2)p=tryP(f2.slice(a2,b2+1))}
+    if(p&&typeof p==="object"&&!p.quotes){var ks=Object.keys(p);for(var i=0;i<ks.length;i++)if(/^quotes$/i.test(ks[i]))p.quotes=p[ks[i]];if(/^shoon$/i.test(String(p.app||"")))p.app="shoon"}
+    if(!p||p.app!=="shoon"||!p.quotes||typeof p.quotes!=="object"){var pos=(perr.match(/position (\d+)/)||[])[1],ctx="";if(pos!=null)ctx="\nعند الموضع "+pos+": "+f1.slice(Math.max(0,+pos-25),+pos+25);
+      alert("لم يتم الاستيراد: المحتوى ليس نسخة عروض الشؤون."+(nm?"\nالملف: "+nm:"")+"\nالحجم: "+raw.length+" حرف"+(perr?"\nالخطأ: "+perr.slice(0,90):"")+ctx);return}
     var ids=Object.keys(p.quotes),allImp=ids.length>0&&ids.every(function(k){return p.quotes[k]&&p.quotes[k].data&&p.quotes[k].data.imp});
     var over=false;if(!allImp)over=confirm("موافق = استبدال العروض الموجودة بنفس المعرّف بالنسخة، وإضافة المفقود.\nإلغاء = إضافة المفقود فقط (بدون تغيير الموجود).");
     try{snapshot(true);var r=mergePack(p,over);alert("تم الاسترجاع: أُضيف "+r.add+" وتم استبدال "+r.rep+(r.skip?" وتخطّي "+r.skip+" (موجود مسبقًا)":"")+"\nإجمالي العروض الآن: "+Object.keys(quotes).length);route()}
@@ -867,11 +873,29 @@ function diag(){
     var m=modal('<div style="font-weight:700;color:var(--navy);margin-bottom:8px">صوّر هذه الشاشة وأرسلها.</div><pre style="white-space:pre-wrap;word-break:break-all;font-family:inherit;font-size:13px;line-height:1.7">'+esc(rows.map(function(r){return r[0]+": "+r[1]}).join("\n")+"\nUA: "+ua)+'</pre><button class="btn" style="width:100%" id="dx">إغلاق</button>');$("dx").onclick=function(){m.remove()}}
   if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(function(r){show(r&&r.active?"نعم":"لا")},function(){show("خطأ")});else show("-")}
 
+/* ---------- one-tap import link (#qimp=<base64url zlib/json>) ---------- */
+function qimpHash(h){
+  var d=h.slice(6);try{d=decodeURIComponent(d)}catch(e){}try{history.replaceState(null,"",location.pathname+location.search+"#/")}catch(e){}
+  function fail(m){alert("لم يتم الاستيراد: "+m+"\nلم يتغير أي شيء في عروضك. أرسل صورة لهذه الرسالة.")}
+  try{
+    var b=d.replace(/[^A-Za-z0-9_\-]/g,"").replace(/-/g,"+").replace(/_/g,"/");while(b.length%4)b+="=";
+    var bin=atob(b),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    var go2=function(txt){var p;try{p=JSON.parse(txt)}catch(e){fail("النص غير مكتمل ("+txt.length+" حرف)");return}
+      if(!p||p.app!=="shoon"||!p.quotes){fail("الرابط لا يحمل نسخة عروض");return}
+      try{snapshot(true);var r=mergePack(p,false);
+        alert("تم استيراد العروض القديمة ✓\nأُضيف: "+r.add+(r.skip?" · موجود مسبقًا (تخطّي): "+r.skip:"")+"\nإجمالي العروض الآن: "+Object.keys(quotes).length+"\nالحالة: جاري التجهيز. تجدها في العروض > انتهت صلاحيتها.");
+        location.hash="#/quotes";route()}catch(e){fail("تعذّر الحفظ")}};
+    if(typeof DecompressionStream==="undefined"){fail("المتصفح قديم، افتح الرابط في Chrome");return}
+    var ds=new DecompressionStream("deflate"),w=ds.writable.getWriter();w.write(u);w.close();
+    new Response(ds.readable).arrayBuffer().then(function(ab){go2(new TextDecoder("utf-8").decode(ab))},function(){fail("الرابط ناقص أو تالف (انسخه كاملًا)")})
+  }catch(e){fail("الرابط ناقص أو تالف")}}
+
 /* ---------- router ---------- */
 function route(){
   var h=location.hash||"#/";
   document.body.classList.remove("ed");
   if(h.indexOf("#imp=")===0){importHash();h="#/"}
+  if(h.indexOf("#qimp=")===0){qimpHash(h);h="#/"}
   var m=h.match(/^#\/q\/(.+)$/);
   window.scrollTo(0,0);
   if(m)vEdit(m[1]);
