@@ -119,7 +119,7 @@ h2.pt{font-size:19px;color:var(--navy);margin:2px 0 12px}
 .pg table{border-collapse:collapse}
 .tInfo{font-size:11.5px}
 .tInfo td{border:1px solid var(--bord);padding:0 6px;height:20px;box-sizing:border-box;white-space:nowrap;overflow:hidden}
-.tInfo.t8 td{height:18px}
+.tInfo.t8 td{height:17px;line-height:15px;padding-top:0;padding-bottom:0}
 .tInfo td.lb{background:var(--shade);text-align:right;width:165px;font-weight:500}
 .tInfo td.vl{background:var(--vbg);text-align:center;width:176px}
 .tInfo td.red{color:var(--red);font-weight:700}
@@ -142,6 +142,7 @@ h2.pt{font-size:19px;color:var(--navy);margin:2px 0 12px}
 .tTot td{border:1px solid var(--bord);padding:0 6px;height:23px;box-sizing:border-box;white-space:nowrap}
 .tTot td.lb{background:var(--shade);text-align:right;width:187px}
 .tTot td.vl{text-align:center;width:75px}
+.tTot tr.wd td{white-space:normal;height:auto;padding:4px 6px;line-height:16px;font-size:11px;text-align:right;background:#fff}
 .tTot tr.fin td{background:var(--navy);color:#fff;font-weight:700}
 .terms .th{background:var(--blue);color:#fff;font-weight:700;font-size:12.5px;text-align:right;padding:4px 10px;height:24px}
 .terms .tr{font-size:11.5px;text-align:right;padding:4px 10px;border-bottom:1px solid var(--bord);line-height:17px}
@@ -352,12 +353,31 @@ function thead(vp){return "<thead><tr><th>م</th><th>البيان</th><th>الو
 function rowHtml(it,i,ln,first){
   return "<tr class='"+(first?"first":"")+"'><td class='num ltr'>"+(i+1)+"</td><td class='desc'"+(it.pl?" style='white-space:pre-line'":"")+">"+esc(it.d)+(it.n?"<span class='inote'>"+esc(it.n)+"</span>":"")+"</td><td class='num'>"+esc(it.u)+"</td>"+
   "<td class='num ltr'>"+money(it.q)+"</td><td class='num ltr'>"+money(it.p)+"</td><td class='num ltr'>"+money(ln.t)+"</td><td class='num ltr'>"+money(ln.v)+"</td><td class='tot ltr'>"+money(ln.inc)+"</td></tr>"}
+var AW={m:["","واحد","اثنان","ثلاثة","أربعة","خمسة","ستة","سبعة","ثمانية","تسعة","عشرة","أحد عشر","اثنا عشر","ثلاثة عشر","أربعة عشر","خمسة عشر","ستة عشر","سبعة عشر","ثمانية عشر","تسعة عشر"],
+ f:["","واحدة","اثنتان","ثلاث","أربع","خمس","ست","سبع","ثمان","تسع","عشر","إحدى عشرة","اثنتا عشرة","ثلاث عشرة","أربع عشرة","خمس عشرة","ست عشرة","سبع عشرة","ثماني عشرة","تسع عشرة"]},
+ AT=["","","عشرون","ثلاثون","أربعون","خمسون","ستون","سبعون","ثمانون","تسعون"],
+ AH=["","مائة","مائتان","ثلاثمائة","أربعمائة","خمسمائة","ستمائة","سبعمائة","ثمانمائة","تسعمائة"];
+function aw99(n,g){var G=AW[g];if(n<20)return G[n];var u=n%10,t=Math.floor(n/10);return (u?G[u]+" و":"")+AT[t]}
+function aw999(n,g){var h=Math.floor(n/100),r=n%100,a=[];if(h)a.push(AH[h]);if(r)a.push(aw99(r,g));return a.join(" و")}
+function awScale(n,one,two,pl,sg){if(n===1)return one;if(n===2)return two;if(n>=3&&n<=10)return aw99(n,"m")+" "+pl;
+  if(n%100===0)return (n===200?"مائتا":aw999(n,"m"))+" "+one;return aw999(n,"m")+" "+sg}
+function numWords(n,g){n=Math.floor(n);if(n===0)return "صفر";var parts=[],b=Math.floor(n/1e9),m=Math.floor(n/1e6)%1000,t=Math.floor(n/1e3)%1000,r=n%1000;
+  if(b)parts.push(awScale(b,"مليار","ملياران","مليارات","ملياراً"));
+  if(m)parts.push(awScale(m,"مليون","مليونان","ملايين","مليوناً"));
+  if(t)parts.push(awScale(t,"ألف","ألفان","آلاف","ألفاً"));
+  if(r)parts.push(aw999(r,g));return parts.join(" و")}
+function amountWords(v){var tot=Math.round((+v||0)*100),r=Math.floor(tot/100),h=tot%100,out;
+  if(r===0&&h===0)return "";
+  if(r>0){var k=r%100;var rw=numWords(r,"m");if(k===0)rw=rw.replace(/ان$/,"ا").replace(/اً$/,"");out=(r===1?"ريال سعودي واحد":r===2?"ريالان سعوديان":rw+" "+(k>=3&&k<=10?"ريالات سعودية":k===0?"ريال سعودي":"ريالاً سعودياً"))}
+  if(h>0){var hw=h===1?"هللة واحدة":h===2?"هللتان":numWords(h,"f")+" "+(h>=3&&h<=10?"هللات":"هللة");out=(out?out+" و":"")+hw}
+  return "فقط "+out+" لا غير"}
 function totHtml(d,c){
   return "<tr><td class='lb'>الإجمالي قبل الخصم</td><td class='vl ltr'>"+money(c.gross)+"</td></tr>"+
   "<tr><td class='lb'>الخصم"+(d.discType==="pct"&&c.disc?" ("+(+d.discVal)+"%)":"")+"</td><td class='vl ltr'>"+(c.disc?money(c.disc):"-")+"</td></tr>"+
   "<tr><td class='lb'>الإجمالي بعد الخصم</td><td class='vl ltr'>"+money(c.after)+"</td></tr>"+
   "<tr><td class='lb'>ضريبة القيمة المضافة ("+c.vp+"%)</td><td class='vl ltr'>"+money(c.vat)+"</td></tr>"+
-  "<tr class='fin'><td class='lb' style='background:var(--navy);color:#fff'>الإجمالي النهائي شامل الضريبة</td><td class='vl ltr' style='font-weight:700'>"+money(c.grand)+" ر.س</td></tr>"}
+  "<tr class='fin'><td class='lb' style='background:var(--navy);color:#fff'>الإجمالي النهائي شامل الضريبة</td><td class='vl ltr' style='font-weight:700'>"+money(c.grand)+" ر.س</td></tr>"+
+  (amountWords(c.grand)?"<tr class='wd'><td colspan='2'><b>الإجمالي كتابةً:</b> "+amountWords(c.grand)+"</td></tr>":"")}
 function termsHtml(d){
   var h=(d.terms||[]).map(function(t,i){return "<div class='tr'><span class='ltr'>"+(i+1)+"</span>. "+esc(termText(t,d))+"</div>"}).join("");
   return h}
@@ -392,8 +412,8 @@ function buildPages(d){
   m.innerHTML="<table class='tItems' style='width:713px;table-layout:fixed'>"+colgroup()+"<tbody>"+rowsHtml+"</tbody></table>"+
    "<div class='terms' style='width:370px;position:absolute;top:0;left:0'><div class='th'>الشروط والأحكام</div>"+termsHtml(d)+"</div>";
   var trs=m.querySelectorAll(".tItems tr");var H=[];for(var i=0;i<n;i++)H.push(trs[i]?trs[i].offsetHeight:40);
-  var termsH=m.querySelector(".terms").offsetHeight;m.innerHTML="";
-  var sigOff=Math.max(128,termsH+8),tailH=12+sigOff+(settings.showSeal!==false?132:45),HEAD=33,LIM=1000,TAILMAX=1056;
+  var termsH=m.querySelector(".terms").offsetHeight;m.innerHTML="<table class='tTot' style='width:262px'><tbody>"+totHtml(d,c)+"</tbody></table>";var totH=m.querySelector(".tTot").offsetHeight;m.innerHTML="";
+  var sigOff=Math.max(128,termsH+8,totH+10),tailH=12+sigOff+(settings.showSeal!==false?132:45),HEAD=33,LIM=1000,TAILMAX=1056;
   var pages=[],i2=0,idx=0;
   for(;;){
     var start=idx===0?409:122,y=start+HEAD,rows=[];
