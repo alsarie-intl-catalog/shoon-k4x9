@@ -284,6 +284,7 @@ function normQ(d){
   d.items.forEach(function(it){if(it.d)it.d=fixGlue(it.d);if(it.q==null)it.q=0;if(it.p==null)it.p=0;if(it.u==null)it.u="م²";if(it.d==null)it.d=""});
   if(d.discType==null){d.discType="amt";d.discVal=+d.disc||0}
   if(!d.terms)d.terms=settings.defTerms.slice();
+  syncDlvTerms(d);
   if(!d.hist)d.hist=[];
   return d;
 }
@@ -343,6 +344,7 @@ function snapshot(force){
 var LOGO="data:image/png;base64,"+ASSETS.logo;
 function daysOf(d){return Math.max(0,diffDays(d.date,d.valid))||30}
 function dlvTxt(n){n=+n;return n+(n===1?" يوم":(n>=3&&n<=10?" أيام":" يومًا"))}
+function syncDlvTerms(d){if(!d||!d.terms||!(+d.dlv>0))return false;var ch=false,DLV_RE=/^(يتم التوريد والتركيب خلال\s+)(\{days\}|\{dlv\}|[0-9\u0660-\u0669]+)(\s*(يوماً|يومًا|يوما|يوم|أيام|ايام))?/;d.terms=d.terms.map(function(t){t=String(t);var n=t.replace(DLV_RE,function(m,p){return p+dlvTxt(d.dlv)});if(n!==t)ch=true;return n});return ch}
 function termText(t,d){t=String(t);if(+d.dlv>0)t=t.replace(/^(يتم التوريد والتركيب خلال\s+)(\{days\}|\{dlv\}|[0-9\u0660-\u0669]+)(\s*(يوماً|يومًا|يوما|يوم|أيام|ايام))?/,function(m,p){return p+dlvTxt(d.dlv)});
   return t.replace(/\{dlv\}/g,+d.dlv||"").replace(/\{days\}/g,daysOf(d)).replace(/\{pay\}/g,d.pay||"")}
 function infoRows(d){
@@ -625,7 +627,7 @@ function grow(t){t.style.height="auto";t.style.height=Math.max(42,t.scrollHeight
 function vEdit(id){
   setActive("quotes");
   if(!quotes[id]){view.innerHTML='<div class="wrap"><div class="empty">العرض غير موجود.</div><a class="btn" href="#/quotes">رجوع</a></div>';return}
-  curId=id;S=quotes[id].data;
+  curId=id;S=quotes[id].data;syncDlvTerms(S);
   var cl='<option value="">— إدخال يدوي —</option>'+clients.map(function(x){return '<option value="'+x.id+'"'+(S.clientId===x.id?' selected':'')+'>'+esc(x.name)+'</option>'}).join("");
   var h='<div class="wrap"><div class="row" style="margin-bottom:6px"><a href="#/quotes" class="btn ghost sm">→ العروض</a><h2 class="pt" style="margin:0;flex:1;text-align:center">عرض <span class="ltr" id="hNo">'+esc(S.no)+'</span></h2><span id="hBadge">'+badge(S)+'</span></div>'+
   '<div class="tabs"><button data-t="edit" class="on">تحرير</button><button data-t="prev">معاينة PDF</button></div>'+
@@ -663,8 +665,8 @@ function vEdit(id){
     sel.innerHTML=L.map(function(n){return '<option value="'+n+'">'+n+' يوم</option>'}).join("")+'<option value="c">مدة أخرى…</option>';
     function show(){var v=+S.dlv||0;if(!v){sel.value="";ci.style.display="none"}else if(L.indexOf(v)>=0){sel.value=String(v);ci.style.display="none"}else{sel.value="c";ci.style.display="";ci.value=v}}
     show();
-    sel.onchange=function(){if(this.value==="c"){ci.style.display="";ci.focus();return}S.dlv=+this.value||60;ci.style.display="none";sync()};
-    ci.oninput=function(){var n=Math.floor(+this.value);S.dlv=n>0?n:60;sync()}})();
+    sel.onchange=function(){if(this.value==="c"){ci.style.display="";ci.focus();return}S.dlv=+this.value||60;ci.style.display="none";syncDlvTerms(S);drawTerms();sync()};
+    ci.oninput=function(){var n=Math.floor(+this.value);S.dlv=n>0?n:60;syncDlvTerms(S);drawTerms();sync()}})();
   $("fDays").oninput=function(){var n=+this.value;if(n>0){S.valid=addDays(S.date,n);$("fValid").value=S.valid;sync()}};
   $("fNo").oninput=function(){var bad=dupNo(this.value,curId);$("wNo").classList.toggle("bad",bad);if(bad){this.dataset.bad="1";$("wNo").querySelector("label").textContent="رقم العرض (مكرر!)";return}
     this.dataset.bad="";$("wNo").querySelector("label").textContent="رقم العرض";S.no=this.value;$("hNo").textContent=S.no;sync()};
