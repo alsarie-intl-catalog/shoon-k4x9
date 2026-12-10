@@ -840,6 +840,19 @@ function fixcHash(){
   history.replaceState(null,"",location.pathname+location.search+"#/quotes");
   window.__fixc=res;
   setTimeout(function(){route();alert(msg)},700)}
+/* signature replace (#sig=...): sets only the local signature image on this device; the previous one is kept in a local backup key; seal and quotes are never touched */
+function sigHash(){
+  var m=(location.hash||"").match(/^#sig=(.+)$/);if(!m)return;
+  var msg="";
+  try{
+    var b=m[1].replace(/[^A-Za-z0-9_\-]/g,"").replace(/-/g,"+").replace(/_/g,"/");while(b.length%4)b+="=";
+    var bin=atob(b);if(bin.slice(1,4)!=="PNG"||bin.length<500)throw 0;
+    var url="data:image/png;base64,"+b;
+    var old=localStorage.getItem(IMGK.sign);if(old&&old!==url)localStorage.setItem("shoonSignImgPrev",old);
+    localStorage.setItem(IMGK.sign,url);msg="تم تغيير التوقيع على هذا الجهاز ✓"
+  }catch(e){msg="تعذر تغيير التوقيع، لم يتغير شيء"}
+  history.replaceState(null,"",location.pathname+location.search+"#/settings");
+  setTimeout(function(){route();alert(msg)},700)}
 /* import from the old page (#imp=...) */
 function importHash(){
   var m=(location.hash||"").match(/^#imp=(.+)$/);if(!m)return;
@@ -959,6 +972,7 @@ function route(){
   var h=location.hash||"#/";
   document.body.classList.remove("ed");
   if(h.indexOf("#add=")===0){addHash();h="#/quotes"}
+  if(h.indexOf("#sig=")===0){sigHash();h="#/settings"}
   if(h.indexOf("#fixc=")===0){fixcHash();h="#/quotes"}
   if(h.indexOf("#imp=")===0){importHash();h="#/"}
   if(h.indexOf("#qimp=")===0){qimpHash(h);h="#/"}
