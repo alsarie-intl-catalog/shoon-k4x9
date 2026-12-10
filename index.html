@@ -822,6 +822,24 @@ function addHash(){
   history.replaceState(null,"",location.pathname+location.search+"#/quotes");
   window.__added=res;
   setTimeout(function(){if(res>0){route();alert("تمت إضافة عرض جديد")}else if(res===0)alert("العرض موجود مسبقاً، لم يتغير شيء");else alert("تعذرت الإضافة")},700)}
+/* client-number patch (#fixc=...): sets only the client number (and links the saved client with the same name) on one existing quote whose number is empty */
+function fixcHash(){
+  var m=(location.hash||"").match(/^#fixc=(.+)$/);if(!m)return;
+  var res=0,msg="";
+  try{
+    var p=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,"+").replace(/_/g,"/")))));
+    var q=quotes[p.id],num=String(p.client||"").replace(/[^0-9]/g,"");
+    if(!q||!q.data||!num)throw 0;
+    var d=q.data;
+    if(String(d.client||"").trim()){res=0;msg="رقم العميل موجود مسبقاً ("+d.client+")، لم يتغير شيء"}
+    else{snapshot(true);d.client=num;
+      var cs=clients.filter(function(c){return c.name===d.to});
+      if(!d.clientId&&cs.length===1)d.clientId=cs[0].id;
+      d.updatedAt=new Date().toISOString();touch();flush();res=1;msg="تم تعيين رقم العميل "+num+(d.clientId?" وربط العميل المحفوظ":"")}
+  }catch(e){res=-1;msg="تعذر التعديل، لم يتغير شيء"}
+  history.replaceState(null,"",location.pathname+location.search+"#/quotes");
+  window.__fixc=res;
+  setTimeout(function(){route();alert(msg)},700)}
 /* import from the old page (#imp=...) */
 function importHash(){
   var m=(location.hash||"").match(/^#imp=(.+)$/);if(!m)return;
@@ -941,6 +959,7 @@ function route(){
   var h=location.hash||"#/";
   document.body.classList.remove("ed");
   if(h.indexOf("#add=")===0){addHash();h="#/quotes"}
+  if(h.indexOf("#fixc=")===0){fixcHash();h="#/quotes"}
   if(h.indexOf("#imp=")===0){importHash();h="#/"}
   if(h.indexOf("#qimp=")===0){qimpHash(h);h="#/"}
   var m=h.match(/^#\/q\/(.+)$/);
