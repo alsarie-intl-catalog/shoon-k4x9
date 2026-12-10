@@ -809,6 +809,19 @@ function mergePack(p,over){
   (p.catalog||[]).forEach(function(c){if(!cat.some(function(x){return x.id===c.id}))cat.push(c)});
   var n=+p.nokey||0;if(n>+(localStorage.getItem(K.NO)||0))localStorage.setItem(K.NO,String(n));
   touch();flush();return{add:add,rep:rep,skip:skip}}
+/* add-only import (#add=...): adds quotes whose id is new; never replaces, deletes or renumbers anything */
+function addHash(){
+  var m=(location.hash||"").match(/^#add=(.+)$/);if(!m)return;
+  var res=0;
+  try{
+    var p=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,"+").replace(/_/g,"/")))));
+    if(!p||p.app!=="shoon"||!p.quotes)throw 0;
+    snapshot(true);
+    Object.keys(p.quotes).forEach(function(id){var inc=p.quotes[id];if(!inc||!inc.data||quotes[id])return;normQ(inc.data);quotes[id]=inc;res++});
+    if(res)touch();flush()}catch(e){res=-1}
+  history.replaceState(null,"",location.pathname+location.search+"#/quotes");
+  window.__added=res;
+  setTimeout(function(){if(res>0){route();alert("تمت إضافة عرض جديد")}else if(res===0)alert("العرض موجود مسبقاً، لم يتغير شيء");else alert("تعذرت الإضافة")},700)}
 /* import from the old page (#imp=...) */
 function importHash(){
   var m=(location.hash||"").match(/^#imp=(.+)$/);if(!m)return;
@@ -927,6 +940,7 @@ function qimpHash(h){
 function route(){
   var h=location.hash||"#/";
   document.body.classList.remove("ed");
+  if(h.indexOf("#add=")===0){addHash();h="#/quotes"}
   if(h.indexOf("#imp=")===0){importHash();h="#/"}
   if(h.indexOf("#qimp=")===0){qimpHash(h);h="#/"}
   var m=h.match(/^#\/q\/(.+)$/);
