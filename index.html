@@ -343,7 +343,7 @@ function snapshot(force){
 var LOGO="data:image/png;base64,"+ASSETS.logo;
 function daysOf(d){return Math.max(0,diffDays(d.date,d.valid))||30}
 function dlvTxt(n){n=+n;return n+(n===1?" يوم":(n>=3&&n<=10?" أيام":" يومًا"))}
-function termText(t,d){t=String(t);if(+d.dlv>0&&/^يتم التوريد والتركيب خلال \{days\}/.test(t))t=t.replace("{days}","{dlv}");
+function termText(t,d){t=String(t);if(+d.dlv>0)t=t.replace(/^(يتم التوريد والتركيب خلال\s+)(\{days\}|\{dlv\}|[0-9\u0660-\u0669]+)(\s*(يوماً|يومًا|يوما|يوم|أيام|ايام))?/,function(m,p){return p+dlvTxt(d.dlv)});
   return t.replace(/\{dlv\}/g,+d.dlv||"").replace(/\{days\}/g,daysOf(d)).replace(/\{pay\}/g,d.pay||"")}
 function infoRows(d){
   return "<tr><td class='lb'>التاريخ</td><td class='vl ltr'>"+dmy(d.date)+"</td></tr>"+
