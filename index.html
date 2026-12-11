@@ -1026,6 +1026,37 @@ function qimpHash(h){
     new Response(ds.readable).arrayBuffer().then(function(ab){go2(new TextDecoder("utf-8").decode(ab))},function(){fail("الرابط ناقص أو تالف (انسخه كاملًا)")})
   }catch(e){fail("الرابط ناقص أو تالف")}}
 
+/* one-time, user-reviewed device-local collection; no palace default */
+function vSalamReview(){
+  setActive("quotes");
+  if(dirty)flush();
+  var target="قصر السلام", doneKey="shoonSalamReviewDec11Done";
+  function eligible(data){return data&&typeof data==="object"&&!palaceOf(data)}
+  try{if(localStorage.getItem(doneKey)){view.innerHTML='<div class="wrap"><div class="card">تمت مراجعة هذا التصنيف من قبل. <a href="#/quotes">رجوع للعروض</a></div></div>';return}}catch(e){}
+  var seen=lsGet(K.LIST,{});
+  var ids=Object.keys(seen).filter(function(id){return id!=="qupd_3250_1210"&&seen[id]&&eligible(seen[id].data)});
+  var rows=ids.map(function(id){
+    var d=seen[id].data;
+    return '<li class="qc" style="list-style:none"><b class="ltr">'+esc(d.no||"بدون رقم")+'</b> · '+esc(d.reqName||d.to||"بدون اسم")+'<div class="m">'+esc(dmy(d.date))+(d.reqNo?' · طلب <bdi>'+esc(d.reqNo)+'</bdi>':'')+(d.archived?' · مؤرشف':'')+'</div></li>';
+  }).join("");
+  view.innerHTML='<div class="wrap"><h2 class="pt">مراجعة تصنيف قصر السلام</h2><div class="card"><p>هتتصنّف العروض المدرجة هنا فقط. عرض قصر الشاطئ وأي عرض اتصنّف قبل كده مش ضمن القائمة. العروض اللي هتضيفها بعد فتح المراجعة مش هتتغيّر.</p><div class="row" style="margin-top:12px">'+(ids.length?'<button class="btn" disabled id="applySalam">تصنيف '+ids.length+' عرض</button>':'')+'<a class="btn ghost" href="#/quotes">رجوع للعروض</a></div>'+(ids.length?'<label style="display:block;margin-top:10px"><input type="checkbox" id="confirmSalam"> راجعت القائمة وكل العروض اللي فيها تخص قصر السلام</label>':'<div class="note">لا توجد عروض بدون قصر.</div>')+'</div><ul>'+rows+'</ul></div>';
+  if(!ids.length)return;
+  var trigger=$("applySalam");
+  $("confirmSalam").onchange=function(){trigger.disabled=!this.checked};
+  trigger.onclick=function(){
+    if(!$("confirmSalam").checked)return;trigger.disabled=true;
+    var now=lsGet(K.LIST,{}), picked=ids.filter(function(id){return Object.prototype.hasOwnProperty.call(now,id)&&now[id]&&eligible(now[id].data)&&JSON.stringify(now[id])===JSON.stringify(seen[id])});
+    if(!picked.length){toast("القائمة تغيّرت. افتح المراجعة مرة ثانية",{err:1});return}
+    if(picked.length!==ids.length){toast("القائمة تغيّرت. راجع القائمة المحدثة قبل التصنيف",{err:1});vSalamReview();return}
+    try{snapshot(true)}catch(e){}
+    picked.forEach(function(id){now[id].data.palace=target});
+    if(!lsSet(K.LIST,now)){toast("تعذر حفظ التصنيف، لم تتغير العروض",{err:1});trigger.disabled=false;return}
+    picked.forEach(function(id){if(quotes[id]&&quotes[id].data)quotes[id].data.palace=target;else quotes[id]=now[id]});
+    try{localStorage.setItem(doneKey,"1")}catch(e){}
+    qf.palace="p:"+target;go("#/quotes");toast("تم التصنيف تحت قصر السلام: "+picked.length);
+  };
+}
+
 /* ---------- router ---------- */
 function route(){
   var h=location.hash||"#/";
@@ -1040,6 +1071,7 @@ function route(){
   window.scrollTo(0,0);
   if(m)vEdit(m[1]);
   else if(h==="#/quotes")vQuotes();
+  else if(h==="#/review-salam")vSalamReview();
   else if(h==="#/clients")vClients();
   else if(h==="#/items")vItems();
   else if(h==="#/settings")vSettings();
@@ -1120,4 +1152,4 @@ window.__fixText=fixText;
 })();
 </script>
 </body>
- </html>
+   </html>
