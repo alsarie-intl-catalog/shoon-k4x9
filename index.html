@@ -165,6 +165,7 @@ h2.pt{font-size:19px;color:var(--navy);margin:2px 0 12px}
 }
 
 .tItems{border-collapse:collapse}
+.palace-row{display:flex;gap:8px;align-items:center}.palace-row select{flex:1;min-width:0}.palace-row button{white-space:nowrap}.palace-row button,.palace-row select,#fp{min-height:44px}.palace-tag{display:inline-block;padding:3px 8px;margin:0 0 6px;border-radius:7px;background:#e5f1fb;color:var(--navy);font-size:12px;font-weight:700}
 </style>
 </head>
 <body>
@@ -543,7 +544,7 @@ function newAndOpen(){var id=createQuote();go("#/q/"+id)}
 /* ---------- quote cards / list ---------- */
 function qcard(q){
   var d=q.data,c=calc(d);
-  return '<div class="qc'+(d.archived?' arch':'')+'" data-id="'+q.id+'"><div class="h" data-open="1"><div class="no ltr">'+esc(d.no||"؟")+'</div><div class="to">'+esc(d.to||"بدون جهة")+(d.reqName?'<div class="m">'+esc(d.reqName)+'</div>':'')+'</div><div style="text-align:left">'+badge(d)+'</div></div>'+
+  return '<div class="qc'+(d.archived?' arch':'')+'" data-id="'+q.id+'">'+(palaceOf(d)?'<span class="palace-tag">'+esc(palaceOf(d))+'</span>':'')+'<div class="h" data-open="1"><div class="no ltr">'+esc(d.no||"؟")+'</div><div class="to">'+esc(d.to||"بدون جهة")+(d.reqName?'<div class="m">'+esc(d.reqName)+'</div>':'')+'</div><div style="text-align:left">'+badge(d)+'</div></div>'+
   '<div class="m">'+dmy(d.date)+(d.reqNo?' · طلب <span class="ltr">'+esc(d.reqNo)+'</span>':'')+' · <span class="tot ltr">'+money(c.grand)+' ر.س</span>'+(d.award&&["awd","del"].indexOf(stOf(d))>=0?' · معمَّد: <span class="ltr">'+money(d.award)+'</span>':'')+'</div>'+
   (nextDef(d)&&!d.archived?'<div class="nx"><button class="btn xs nxbtn" data-a="next" style="background:'+nextDef(d).c+'">نقل إلى: '+nextDef(d).l+' ◀</button></div>':'')+
   '<div class="acts">'+(isExpired(d)&&!d.archived?'<button class="btn xs" style="background:#7a3b00" data-a="renew">تجديد</button>':'')+'<button class="btn ghost xs" data-a="open">فتح</button><button class="btn ghost xs" data-a="copy">نسخ</button><button class="btn ghost xs" data-a="pdf">PDF</button><button class="btn ghost xs" data-a="wa">واتساب</button><button class="btn ghost xs" data-a="arch">'+(d.archived?'استرجاع من الأرشيف':'أرشفة')+'</button><button class="btn ghost xs" style="color:var(--red);border-color:var(--red)" data-a="del">حذف</button></div></div>'}
@@ -580,11 +581,52 @@ async function doWa(d,btn){
   }catch(e){if(!(e&&e.name==="AbortError"))toast("تعذر التجهيز: "+(e&&e.message||e),{err:1,ms:5000})}
   if(btn){btn.disabled=false;btn.textContent=o}}
 
-var qf={q:"",st:"",from:"",to:"",arch:false};
+var qf={q:"",st:"",from:"",to:"",arch:false,palace:""};
+var PALACE_DEFAULTS=["قصر الشاطئ","قصر السلام"];
+function palaceName(v){return typeof v==="string"?v.trim().replace(/\s+/g," ").slice(0,80):""}
+function palaceOf(d){return palaceName(d&&d.palace)}
+function palaceNames(){
+  var a=PALACE_DEFAULTS.slice();
+  function push(x){x=palaceName(x);if(x&&a.indexOf(x)<0)a.push(x)}
+  if(Array.isArray(settings.palaces))settings.palaces.forEach(push);
+  Object.keys(quotes).forEach(function(k){push(palaceOf(quotes[k].data))});return a;
+}
+function palaceOptions(value,filter){
+  var a=filter?[{v:"",l:"كل القصور"}]:[{v:"",l:"بدون قصر"}];
+  palaceNames().forEach(function(n){a.push({v:filter?"p:"+n:n,l:n})});
+  if(filter)a.push({v:"none",l:"بدون قصر"});
+  return a.map(function(x){return '<option value="'+esc(x.v)+'"'+(value===x.v?' selected':'')+'>'+esc(x.l)+'</option>'}).join("");
+}
+// One-tap assignment from a private import link. Never replaces an existing label.
+function palaceLink(h){
+  var result="تعذر تصنيف العرض";
+  try{
+    var x=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(h.slice(8).replace(/-/g,"+").replace(/_/g,"/")),function(c){return c.charCodeAt(0)})));
+    var p=x&&palaceName(x.palace),q=x&&typeof x.id==="string"&&Object.prototype.hasOwnProperty.call(quotes,x.id)&&quotes[x.id];
+    if(!q||!q.data){result="العرض المحدد غير موجود على هذا الجهاز"}
+    else if(p&&PALACE_DEFAULTS.indexOf(p)>=0){
+      var d=q.data,old=palaceOf(d);
+      if(old&&old!==p)result="العرض مصنّف تحت قصر آخر، لم يتغير شيء";
+      else if(old===p){qf.palace="p:"+p;result="العرض مصنّف بالفعل تحت "+p}
+      else{
+        snapshot(true);
+        // Write only the label on the exact existing record; do not persist unrelated boot-time normalization.
+        var raw=lsGet(K.LIST,{});
+        if(raw[x.id]&&raw[x.id].data&&!palaceOf(raw[x.id].data)){
+          raw[x.id].data.palace=p;
+          if(lsSet(K.LIST,raw)){d.palace=p;qf.palace="p:"+p;result="تم تصنيف العرض تحت "+p}
+          else result="تعذر حفظ التصنيف على هذا الجهاز";
+        }
+      }
+    }
+  }catch(e){}
+  history.replaceState(null,"",location.pathname+location.search+"#/quotes");
+  setTimeout(function(){toast(result)},300);
+}
 function vQuotes(){
   setActive("quotes");
   var h='<div class="wrap"><div class="row" style="margin-bottom:10px"><h2 class="pt" style="margin:0;flex:1">عروض الأسعار</h2><button class="btn" id="lNew">+ عرض جديد</button></div>'+
-  '<div class="card"><input class="inp" id="fq" placeholder="بحث: رقم العرض، اسم العميل، رقم الطلب، اسم الطلب" value="'+esc(qf.q)+'">'+
+  '<div class="card"><div class="fld" style="margin-bottom:8px"><label for="fp">تصفية حسب القصر</label><select id="fp">'+palaceOptions(qf.palace,true)+'</select></div><input class="inp" id="fq" placeholder="بحث: رقم العرض، اسم العميل، رقم الطلب، اسم الطلب" value="'+esc(qf.q)+'">'+
   '<div class="chips" id="fst">'+[{k:"",l:"الكل"}].concat(ST).concat([{k:"exp",l:"انتهت صلاحيتها"}]).map(function(x){return '<button class="chip'+(qf.st===x.k?' on':'')+'" data-k="'+x.k+'">'+x.l+'</button>'}).join("")+'</div>'+
   '<div class="g2"><div class="fld"><label>من تاريخ</label><input type="date" id="ff" value="'+qf.from+'"></div><div class="fld"><label>إلى تاريخ</label><input type="date" id="ft" value="'+qf.to+'"></div></div>'+
   '<label style="font-size:13px;display:block;margin-top:8px"><input type="checkbox" id="fa"'+(qf.arch?' checked':'')+'> عرض المؤرشفة فقط</label></div><div id="ql"></div></div>';
@@ -593,17 +635,19 @@ function vQuotes(){
     var s=qf.q.trim().toLowerCase();
     var L=qList().filter(function(q){var d=q.data;
       if(!!d.archived!==qf.arch)return false;
+      var palace=palaceOf(d);if(qf.palace&&(qf.palace==="none"?!!palace:qf.palace!=="p:"+palace))return false;
       if(qf.st==="exp"){if(!isExpired(d))return false}else if(qf.st&&stOf(d)!==qf.st)return false;
       if(qf.from&&d.date<qf.from)return false;if(qf.to&&d.date>qf.to)return false;
       if(s){var hay=[d.no,d.to,d.client,d.reqNo,d.reqName].join(" ").toLowerCase();if(hay.indexOf(s)<0)return false}
       return true});
     var sg=0,sa=0;L.forEach(function(q){var c=calc(q.data);sg+=c.grand;sa+=c.after});sg=r2(sg);sa=r2(sa);
-    var filt=!!(qf.q.trim()||qf.st||qf.from||qf.to||qf.arch);
+    var filt=!!(qf.q.trim()||qf.st||qf.from||qf.to||qf.arch||qf.palace);
     var bar=L.length?'<div class="totbar"><div class="tb1"><span>'+(filt?'إجمالي العروض المعروضة':'إجمالي كل العروض')+' شامل الضريبة ('+L.length+' عرض)</span><b class="ltr">'+money(sg)+' ر.س</b></div><div class="tb2"><span>الإجمالي قبل الضريبة</span><b class="ltr">'+money(sa)+' ر.س</b></div></div>':'';
     $("ql").innerHTML=bar+(L.map(qcard).join("")||'<div class="empty">لا توجد عروض مطابقة.</div>');
     bindCards($("ql"))}
   draw();
   $("lNew").onclick=newAndOpen;
+  $("fp").onchange=function(){qf.palace=this.value;draw()};
   $("fq").oninput=function(){qf.q=this.value;draw()};
   $("ff").onchange=function(){qf.from=this.value;draw()};$("ft").onchange=function(){qf.to=this.value;draw()};
   $("fa").onchange=function(){qf.arch=this.checked;draw()};
@@ -642,6 +686,7 @@ function vEdit(id){
   '<div class="fld"><label>مدة الصلاحية (أيام)</label><input id="fDays" type="number" min="1" inputmode="numeric" value="'+daysOf(S)+'"></div>'+
   '<div class="fld"><label>العرض ساري حتى</label><input type="date" id="fValid" value="'+S.valid+'"></div>'+
   '<div class="fld" style="grid-column:1/-1;background:#F1F7F3;border:1px solid #BFD8C8;border-radius:10px;padding:8px 10px"><label style="color:#205442;font-weight:700">مدة التوريد والتركيب (تختلف عن صلاحية العرض)</label><div class="row" style="gap:8px"><select id="fDl" style="flex:1"></select><input id="fDlc" type="number" min="1" inputmode="numeric" placeholder="عدد الأيام" style="flex:1;display:none"></div><div class="note" style="margin:4px 0 0">تظهر في بيانات العرض في الـPDF، وتحل محل المدة في شرط التوريد.</div></div></div>'+
+  '<div class="fld" style="margin-top:10px"><label for="fPalace">القصر</label><div class="palace-row"><select id="fPalace">'+palaceOptions(palaceOf(S),false)+'</select><button class="btn ghost sm" id="bPalace">إضافة قصر</button></div><div class="note">للتنظيم داخل التطبيق فقط. لا يظهر في PDF.</div></div>'+
   '<div class="fld" style="margin-top:10px"><label>العميل المحفوظ</label><select id="fCli">'+cl+'</select></div>'+
   '<div class="fld" style="margin-top:10px"><label>الجهة (تظهر بعد: السادة /)</label><input id="fTo" value="'+esc(S.to)+'"></div>'+
   '<div class="row" style="margin-top:6px"><button class="btn ghost xs" id="bSaveCli">حفظ هذه الجهة في العملاء</button></div></div>'+
@@ -671,6 +716,16 @@ function vEdit(id){
   $("fNo").oninput=function(){var bad=dupNo(this.value,curId);$("wNo").classList.toggle("bad",bad);if(bad){this.dataset.bad="1";$("wNo").querySelector("label").textContent="رقم العرض (مكرر!)";return}
     this.dataset.bad="";$("wNo").querySelector("label").textContent="رقم العرض";S.no=this.value;$("hNo").textContent=S.no;sync()};
   $("fNo").onblur=function(){if(dupNo(this.value,curId)){toast("رقم العرض مستخدم في عرض آخر، تم إرجاع الرقم السابق",{err:1,ms:4000});this.value=S.no;$("wNo").classList.remove("bad");$("wNo").querySelector("label").textContent="رقم العرض"}else if(!String(this.value).trim()){this.value=S.no}};
+  $("fPalace").onchange=function(){if(this.value)S.palace=this.value;else delete S.palace;touch()};
+  $("bPalace").onclick=function(){
+    var m=modal('<h3>إضافة قصر</h3><div class="fld"><label for="palaceNameInput">اسم القصر</label><input id="palaceNameInput" maxlength="80" autocomplete="off"></div><div class="row" style="margin-top:10px"><button class="btn" id="palaceSave">إضافة</button><button class="btn ghost" id="palaceCancel">إلغاء</button></div>');
+    var input=$("palaceNameInput");input.focus();
+    $("palaceCancel").onclick=function(){m.remove();$("bPalace").focus()};
+    function save(){var name=palaceName(input.value);if(!name){input.focus();return}
+      if(palaceNames().indexOf(name)<0){if(!Array.isArray(settings.palaces))settings.palaces=[];settings.palaces.push(name)}
+      S.palace=name;touch();var sel=$("fPalace");sel.innerHTML=palaceOptions(name,false);m.remove();sel.focus();toast("تم اختيار "+name)}
+    $("palaceSave").onclick=save;input.onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();save()}};
+  };
   $("fCli").onchange=function(){var x=clients.filter(function(c){return c.id===$("fCli").value})[0];S.clientId=x?x.id:"";if(x){S.to=x.name;S.client=x.num||S.client;$("fTo").value=S.to;$("fClient").value=S.client}sync()};
   $("bSaveCli").onclick=function(){var n=(S.to||"").trim();if(!n){toast("اكتب اسم الجهة أولًا",{err:1});return}
     var ex=clients.filter(function(c){return c.name===n})[0];if(ex){toast("الجهة محفوظة مسبقًا");return}
@@ -807,6 +862,10 @@ function mergePack(p,over){
     if(!quotes[id]){impToSent(q.data);quotes[id]=q;add++}else if(over){quotes[id]=q;rep++}});
   (p.clients||[]).forEach(function(c){if(!clients.some(function(x){return x.id===c.id}))clients.push(c)});
   (p.catalog||[]).forEach(function(c){if(!cat.some(function(x){return x.id===c.id}))cat.push(c)});
+  if(p.settings&&Array.isArray(p.settings.palaces)){
+    if(!Array.isArray(settings.palaces))settings.palaces=[];
+    p.settings.palaces.forEach(function(v){v=palaceName(v);if(v&&PALACE_DEFAULTS.indexOf(v)<0&&settings.palaces.indexOf(v)<0)settings.palaces.push(v)});
+  }
   var n=+p.nokey||0;if(n>+(localStorage.getItem(K.NO)||0))localStorage.setItem(K.NO,String(n));
   touch();flush();return{add:add,rep:rep,skip:skip}}
 /* add-only import (#add=...): adds quotes whose id is new; never replaces, deletes or renumbers anything */
@@ -971,6 +1030,7 @@ function qimpHash(h){
 function route(){
   var h=location.hash||"#/";
   document.body.classList.remove("ed");
+  if(h.indexOf("#palace=")===0){palaceLink(h);h="#/quotes"}
   if(h.indexOf("#add=")===0){addHash();h="#/quotes"}
   if(h.indexOf("#sig=")===0){sigHash();h="#/settings"}
   if(h.indexOf("#fixc=")===0){fixcHash();h="#/quotes"}
@@ -1060,4 +1120,4 @@ window.__fixText=fixText;
 })();
 </script>
 </body>
-</html>
+ </html>
